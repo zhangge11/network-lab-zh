@@ -1,0 +1,43 @@
+# 参与贡献
+
+建议每次只改一个实验或一项学习功能。需要提交问题时，请提供实验编号、浏览器版本、参数、复现步骤、预期结果和实际结果。请隐藏真实地址、凭据、个人笔记和备份内容。
+
+## 项目结构
+
+| 文件 | 职责 |
+| --- | --- |
+| `src/template.html`、`src/style.css` | 页面结构、移动布局和配色 |
+| `src/graphics.js`、`src/scene.js` | 设备 SVG、连接路径和动画 |
+| `src/models.js`、`src/course.js` | 基础实验模型、课程和题库 |
+| `src/advanced.js`、`src/observations.js` | 进阶模型、参数、题目和观察面板 |
+| `src/widgets.js`、`src/terminal.js` | 交互组件、挑战和只读终端示例 |
+| `src/study.js`、`src/state.js` | 排障、自测、笔记、导出和旧记录迁移 |
+| `src/app.js` | 播放控制、导航、对话框和事件 |
+| `scripts/build.cjs` | 按模块顺序生成根目录的 `index.html` |
+| `tests/` | 模型和浏览器回归测试 |
+
+修改 `src/` 后运行 `npm run build`，并提交更新后的 `index.html`。不要直接改生成文件。为保证离线使用，所有图形、字体和脚本都应来自页面内资源或系统字体。不要把真实网络访问或命令执行接入教学终端。
+
+## 必跑检查
+
+```sh
+npm run build
+npm test
+```
+
+开发机器已有 Playwright 时可以额外跑浏览器测试。没有安装时，可在独立开发环境中使用以下命令准备浏览器。安装开发工具需要联网，实验运行本身不需要联网。
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+npm run test:browser
+```
+
+测试使用脱机浏览器上下文。默认调用 Playwright 的 Chromium，也可将环境变量 `LAB_CHROME` 指向本机 Chrome 可执行文件。将 `LAB_EDGE` 指向 Edge 可执行文件可追加第二款浏览器。测试使用隔离的模拟学习记录，不要将真实进度文件加入仓库。
+
+## 新实验约定
+
+1. 为每个步骤提供标题、解释、报文或状态、模拟时长和拓扑路径。反向边使用减号前缀，连续边应首尾相接。
+2. 明确模型假设，至少给出一个对照场景、一个可解释的失败场景和相应测试。确保界面不会把未来结果提前显示为已发生。
+3. 检查键盘、窄屏、明暗配色、单步、重置、记录迁移和导出。更新课程数量或题目顺序时一并设计旧存档映射。
+4. 提交前检查差异，避免个人路径、终端历史、浏览器配置、访问令牌、个人笔记和未获授权的素材。

@@ -1,0 +1,14 @@
+{
+  "name": "network-lab-zh",
+  "version": "2.0.0",
+  "description": "零基础中文计算机网络交互实验室，单文件离线运行",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:zhangge11/network-lab-zh",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node scripts/build.cjs --check && node tests/model-test.cjs",
+    "test:browser": "node tests/scenarios.cjs && node tests/features.cjs && node tests/challenge-check.cjs && node tests/layout-check.cjs && node tests/walkthrough.cjs"
+  },
+  "engines": { "node": ">=18" }
+}

@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+*.log
+*.bak
+.DS_Store
+Thumbs.db
+playwright-report/
+test-results/
+*-error.png
+*case.png
+features-*.png
+challenge*.png
+网络实验室-*.json
+实验*.md
+网络实验室-全部笔记.md
