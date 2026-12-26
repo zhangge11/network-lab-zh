@@ -64,27 +64,123 @@ function decodeSave(r) {
 }
 let saved = blank(),
   canSave = true,
-  unreadable = false;
+  unreadable = false,
+  pairing = null,
+  localRaw = null;
 try {
-  const raw = localStorage.getItem(key) ?? localStorage.getItem(legacy);
+  localRaw = localStorage.getItem(key);
+  const raw = localRaw ?? localStorage.getItem(legacy);
   if (raw) {
-    const restored = decodeSave(JSON.parse(raw));
-    if (restored) saved = restored;
-    else unreadable = true;
+    const data = JSON.parse(raw);
+    const restored = decodeSave(data);
+    if (restored) {
+      saved = restored;
+      pairing = readPair(data.pairing);
+    } else unreadable = true;
   }
 } catch (error) {
   canSave = false;
   unreadable = error.name === 'SyntaxError';
 }
-function save() {
+let localCopy = decodeSave(saved);
+
+// Only apply actual edits on top of a newer save from a sibling tab or an async file read.
+function rebaseEdits(before, here, incoming) {
+  const merge = (a, b, c) =>
+    Array.isArray(a) ? a.map((v, i) => merge(v, b[i], c[i])) : a === b ? c : b;
+  return Object.fromEntries(
+    Object.keys(incoming).map((k) => [k, merge(before[k], here[k], incoming[k])]),
+  );
+}
+function readLocalChanges() {
+  if (unreadable) return false;
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === localRaw || raw === null) return false;
+    const data = JSON.parse(raw);
+    const incoming = decodeSave(data);
+    if (!incoming) throw Error();
+    saved = rebaseEdits(localCopy, saved, incoming);
+    pairing = readPair(data.pairing);
+    localCopy = incoming;
+    localRaw = raw;
+    return true;
+  } catch (e) {
+    if (e.name !== 'SecurityError') unreadable = true;
+    canSave = false;
+    return false;
+  }
+}
+function persistLocal() {
   if (unreadable) {
     canSave = false;
-    return;
+    return false;
   }
   try {
-    localStorage.setItem(key, JSON.stringify(saved));
+    const raw = JSON.stringify(pairing ? { ...saved, pairing } : saved);
+    if (raw !== localRaw) localStorage.setItem(key, raw);
+    localRaw = raw;
+    localCopy = decodeSave(saved);
     canSave = true;
   } catch {
     canSave = false;
   }
+  return canSave;
+}
+function save() {
+  if (readLocalChanges()) progressSync.refresh();
+  if (persistLocal()) progressSync.changed();
+}
+
+// Sync includes course data only. Theme, animation and speed stay local.
+function learning(s) {
+  const { last, tasks, runs, correct, misses, notes, drills } = s;
+  return { last, tasks, runs, correct, misses, notes, drills };
+}
+function decodeLearning(x) {
+  if (!x || typeof x !== 'object') return null;
+  const s = decodeSave({ ...blank(), ...learning(x) });
+  return s && learning(s);
+}
+function readPair(p) {
+  if (!p || typeof p.id !== 'string' || !/^[a-f0-9-]{36}$/.test(p.id)) return null;
+  const base = decodeLearning(p.base);
+  return base ? { id: p.id, base } : null;
+}
+const syncFormat = 'NetLab.zh.sync.v1';
+function syncDocument(text) {
+  const doc = JSON.parse(text);
+  const data = doc?.format === syncFormat && readPair({ id: doc.id, base: doc.progress });
+  if (!data) throw new SyntaxError();
+  return { id: data.id, progress: data.base };
+}
+
+// Three-way merge against the last common record. Never resolve two edited notes by time.
+function joinLearning(base, here, there) {
+  const joined = decodeLearning(here);
+  const either = (left, right) => left.map((v, i) => v || right[i]);
+  for (const k of ['tasks', 'drills']) joined[k] = either(here[k], there[k]);
+  joined.runs = here.runs.map((n, i) => Math.max(n, there.runs[i]));
+  joined.correct = here.correct.map((v, i) => either(v, there.correct[i]));
+  joined.misses = here.misses.map((row, i) =>
+    row.map((v, j) =>
+      base ? (v === base.misses[i][j] ? there.misses[i][j] : v) : v || there.misses[i][j],
+    ),
+  );
+  if (!base || here.last === base.last) joined.last = there.last;
+  const conflicts = [];
+  for (let i = 0; i < N; i++) {
+    const a = here.notes[i],
+      b = there.notes[i],
+      old = base?.notes[i] ?? '';
+    if (a === old) joined.notes[i] = b;
+    else if (b !== old && b !== a) conflicts.push({ i, local: a, other: b });
+  }
+  const output = decodeLearning(joined);
+  const next = decodeLearning(joined);
+  for (const { i, other } of conflicts) {
+    output.notes[i] = other;
+    next.notes[i] = base?.notes[i] ?? '';
+  }
+  return { joined, output, next, conflicts };
 }

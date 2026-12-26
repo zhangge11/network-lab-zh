@@ -47,7 +47,7 @@ function nav() {
     .join('');
   const total = labs.filter((l, i) => done(i)).length;
   $('progress').innerHTML =
-    `<span class="progressHead">学习进度 <span><strong>${total}</strong> / ${N}</span></span><span class="bars">${labs.map((l, i) => `<i class="${done(i) ? 'full' : saved.runs[i] || countCorrect(i) ? 'some' : ''}"></i>`).join('')}</span><span class="progressLink">${canSave ? '查看学习记录' : '临时记录 · 导出备份'}${ico('right', 15)}</span>`;
+    `<span class="progressHead">学习进度 <span><strong>${total}</strong> / ${N}</span></span><span class="bars">${labs.map((l, i) => `<i class="${done(i) ? 'full' : saved.runs[i] || countCorrect(i) ? 'some' : ''}"></i>`).join('')}</span><span class="progressLink">学习记录 · <span id="syncHint">${progressSync.label()}</span>${ico('right', 15)}</span>`;
 }
 function openLab(i) {
   pause();
@@ -599,15 +599,16 @@ function runCmd(v) {
 function guide() {
   modal(
     '使用指南',
-    `<div class="guide"><div class="strip">网络实验室 2.0　·　12 个实验，36 道练习，11 个排障案例。</div>
+    `<div class="guide"><div class="strip">网络实验室 2.1　·　12 个实验，36 道练习，11 个排障案例。</div>
  <h3>第一次使用</h3><p>从实验 01 开始。先按“开始实验”看完整过程，再用“单步”慢慢观察。点击拓扑图中的设备可以查看它的作用。右上角的放大按钮可进入专注视图。</p>
  <h3>改变条件，比较结果</h3><p>修改参数会回到起点。“重置”保留当前参数，“恢复默认”恢复本实验的初始条件。下方“试一试”会按预设重新设置本轮参数。连续完成两次不同设置的实验，就能比较结果。</p>
  <h3>播放与回看</h3><p>拖动时间轴或点击步骤可直接定位。焦点在空白处时，空格键播放或暂停，左右方向键回看或前进，Esc 退出放大视图。动画按便于观察的节奏播放，图上的毫秒数是累计模拟时间。</p>
  <h3>怎样动手挑战？</h3><p>每个实验底部都有一道选做挑战。点击“开始挑战”会载入起始条件，请按要求调整参数并运行到结尾。卡住时可以看提示。实验 06 需要两次访问，实验 07 需要在模拟终端操作。切换实验会结束当前挑战，已经通过的挑战会保留。</p>
  <h3>怎样完成一个实验？</h3><p>把流程看到最后一步（包括故障结尾），再答对 3 道随堂练习。顺序不限。学习记录自动保存在当前浏览器，可以导出 JSON 备份。移动 HTML 文件、使用隐私窗口或清理浏览器数据后，记录可能不可用。</p>
+ <h3>怎样在线、离线接着学？</h3><p>首次联网打开网页版，等“学习记录”里显示“断网可用”后收藏网址。断网时用同一浏览器打开书签即可继续。如果也常双击单文件版，请在两端连接同一个同步文件，自动合并进度、错题和笔记。</p><button class="outline" data-do="sync">设置自动同步</button>
  <h3>排查、复习与记录</h3><p>左侧切换“基础”和“进阶”可查看全部课程。“排障训练”可以从线索判断原因并复现故障。“错题与自测”可以重练未掌握的题，独立自测不改变课程成绩。点击“实验步骤”右侧的“明细”搜索事件，或从“笔记与报告”导出 Markdown。笔记随进度一起备份。</p>
  <button id="motionSwitch" aria-pressed="${saved.reduced}" class="outline" data-do="motion">${saved.reduced ? '已减少动态效果' : '减少动态效果'}</button>
- <h3>安全与范围</h3><p>全部计算都在本页完成，所有网络、文件、证书和命令均为模拟。不会连接输入的域名或服务器，不执行系统命令，不更改网络设置。示例 IP 使用私网或文档地址。实际操作仅限自己的设备或明确获授权的环境。</p>
+ <h3>安全与范围</h3><p>实验中的网络、文件、证书和命令均为模拟。网页版会下载离线页面。选择同步文件后，浏览器只读写你授权的学习记录文件。不会连接输入的域名或服务器，不执行系统命令，不更改网络设置。示例 IP 使用私网或文档地址。实际操作仅限自己的设备或明确获授权的环境。</p>
  <h3>拓展阅读</h3><p>可按名称查阅 MDN《浏览器的工作原理》、RFC 1034（DNS）、3022（NAT）、9293（TCP）、768（UDP）、9110（HTTP）、8446（TLS 1.3）、6349（吞吐量）、WireGuard 概念介绍及 OpenBSD ssh(1) 手册。进阶部分可查 RFC 2131、826、4861、5952、8305、8200、1191、1812 和 792。阅读本实验无需联网。</p></div>`,
   );
 }
@@ -632,9 +633,9 @@ function progress() {
   modal(
     '学习记录',
     `<div class="summary"><div><b>${labs.filter((_, i) => done(i)).length} / ${N}</b>完成实验</div><div><b>${saved.correct.flat().filter(Boolean).length} / ${Q}</b>答对题目</div><div><b>${saved.runs.filter(Boolean).length} / ${N}</b>已看完流程</div><div><b>${saved.tasks.filter(Boolean).length} / ${N}</b>通过挑战</div></div>
- <p class="extraScore">排障训练　${saved.drills.filter(Boolean).length} / ${drills.length}　　待复习　${questionIds(true).length} 题</p><div class="records">${labs.map((l, i) => `<button data-lab="${i}">${ico(done(i) ? 'done' : l.icon, 18)}<b>${l.name}${saved.tasks[i] ? '<em title="已通过挑战">' + ico('target', 14) + '</em>' : ''}</b><span>${saved.runs[i] ? '已看完' : '未看完'} · ${countCorrect(i)}/3 题</span>${ico('right', 16)}</button>`).join('')}</div>
- <p>${canSave ? '记录保存在当前浏览器。移动文件或更换浏览器前，建议先导出备份。' : '当前浏览器未允许持久保存，关闭页面前请导出记录。'}备份含进度、错题、笔记和偏好，不含终端输入。</p>
- <div class="recordButtons"><button class="outline" data-do="export">${ico('downfile', 16)}导出记录</button><button class="outline" data-do="import">${ico('upfile', 16)}导入记录</button><button class="plain danger" data-do="clear">清空记录</button><input type="file" hidden accept="application/json,.json" id="importFile"></div><div id="confirm" role="status"></div>`,
+ <p class="extraScore">排障训练　${saved.drills.filter(Boolean).length} / ${drills.length}　　待复习　${questionIds(true).length} 题</p><button class="syncBar" data-do="sync">${ico('arrows',18)}<b>自动同步</b><span id="syncBar">${progressSync.label()}</span>${ico('right',16)}</button><div class="records">${labs.map((l, i) => `<button data-lab="${i}">${ico(done(i) ? 'done' : l.icon, 18)}<b>${l.name}${saved.tasks[i] ? '<em title="已通过挑战">' + ico('target', 14) + '</em>' : ''}</b><span>${saved.runs[i] ? '已看完' : '未看完'} · ${countCorrect(i)}/3 题</span>${ico('right', 16)}</button>`).join('')}</div>
+ <p>${canSave ? '记录保存在当前浏览器。清理浏览器数据前请先备份。' : '当前浏览器未允许持久保存，关闭页面前请导出记录。'}备份含进度、错题、笔记和偏好，不含终端输入。${pairing?'请先断开自动同步，再导入或清空本页记录。':''}</p>
+ <div class="recordButtons"><button class="outline" data-do="export">${ico('downfile', 16)}导出记录</button><button class="outline" data-do="import" ${pairing?"disabled":""}>${ico('upfile', 16)}导入记录</button><button class="plain danger" data-do="clear" ${pairing?"disabled":""}>清空记录</button><input type="file" hidden accept="application/json,.json" id="importFile"></div><div id="confirm" role="status"></div>`,
   );
 }
 let pending;
@@ -835,6 +836,7 @@ document.addEventListener('click', (e) => {
     },
     menu: () => document.body.classList.toggle('menu-open'),
     close: () => $('modal').close(),
+    sync: progressSync.open,
     export: exportProgress,
     import: () => $('importFile').click(),
     clear: () => {
@@ -843,11 +845,12 @@ document.addEventListener('click', (e) => {
         '<p>清空后会丢失进度、答题记录、错题及所有笔记。此操作无法撤销。</p><button class="outline danger" data-do="replace">确认清空</button> <button class="plain" data-do="progress">取消</button>';
     },
     replace: () => {
-      if (pending) {
+      if (pending && !pairing) {
         unreadable = false;
         saved = pending;
         pending = null;
         lastResult = {};
+        persistLocal();
         save();
         $('modal').close();
         openLab(saved.last);
@@ -947,6 +950,7 @@ document.querySelectorAll('[data-icon]').forEach((el) => {
   el.insertAdjacentHTML('afterbegin', ico(el.dataset.icon));
 });
 openLab(lab);
+progressSync.start();
 new ResizeObserver(() => layout()).observe($('scene'));
 if (!canSave)
   toast(

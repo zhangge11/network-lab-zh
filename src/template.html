@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>网络实验室 · 交互式计算机网络入门</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%232662ed'/%3E%3Cpath d='M20 8 8 29h24z' fill='none' stroke='white' stroke-width='3'/%3E%3Cg fill='white'%3E%3Ccircle cx='20' cy='9' r='5'/%3E%3Ccircle cx='8' cy='29' r='5'/%3E%3Ccircle cx='32' cy='29' r='5'/%3E%3C/g%3E%3C/svg%3E">
 <style>/*style*/</style>
@@ -22,7 +22,7 @@
 <main id="main" tabindex="-1">
  <header>
   <div class="headline"><button class="mobile plain" data-do="menu" aria-label="实验目录" data-icon="menu"></button><span id="badge"></span><h1 id="title"></h1></div>
-  <div class="links"><span class="offline" title="在浏览器内模拟，不发起网络请求"><i></i>离线模拟</span><span class="divider"></span><button class="plain" data-do="terms" data-icon="book">术语表</button><button class="plain" data-do="guide" data-icon="help">使用指南</button><button class="plain themeButton" data-do="theme" aria-label="切换明暗"></button></div>
+  <div class="links"><button class="plain offline" data-do="sync" title="实验在本地模拟，点击查看离线使用和同步设置" aria-label="离线使用与自动同步"><i></i>离线模拟</button><span class="divider"></span><button class="plain" data-do="terms" data-icon="book">术语表</button><button class="plain" data-do="guide" data-icon="help">使用指南</button><button class="plain themeButton" data-do="theme" aria-label="切换明暗"></button></div>
  </header>
  <p id="subtitle"></p>
  <section id="mission" hidden></section>

@@ -3633,3 +3633,85 @@ h2 {
     font-size: 12px;
   }
 }
+
+/* Automatic progress sync */
+.progressLink { justify-content: flex-start; gap: 4px; }
+.progressLink .ic { margin-left: auto; }
+.syncBar, .syncTitle, .syncFileName, .syncActions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.syncBar {
+  width: 100%;
+  padding: 11px 12px;
+  background: var(--pale);
+  color: var(--blue);
+  border-radius: 9px;
+  border: 1px solid transparent;
+}
+.syncBar:hover { border-color: currentColor; }
+.syncBar span, #linkStatus {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+}
+.syncIntro, .syncFiles, .syncConflict {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+  color: var(--text);
+}
+.syncIntro { background: var(--pale); border-color: transparent; }
+.syncTitle { color: var(--blue); flex-wrap: wrap; row-gap: 3px; }
+.syncTitle h3, .syncConflict h3 {
+  color: var(--ink);
+  font-size: 15px;
+  margin: 0;
+}
+.syncIntro a { color: var(--blue); text-underline-offset: 3px; }
+#dialogBody #syncView p, #syncView ol {
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 9px 0 0;
+  color: var(--text);
+}
+#syncView ol { padding-left: 19px; }
+#syncView li + li { margin-top: 5px; }
+#cacheStatus, #linkStatus { color: var(--teal); }
+#linkStatus.warn { color: #b35320; }
+.dark #linkStatus.warn { color: #ffb080; }
+#syncView .syncTip, #syncView .syncFileName {
+  font-size: 12px;
+  color: var(--muted);
+}
+.syncFileName {
+  margin-top: 12px;
+  background: var(--bg);
+  padding: 10px;
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+.syncFileName span { overflow-wrap: anywhere; }
+.syncFileName time { margin-left: auto; }
+.syncActions {
+  margin: 14px 0 0;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.syncActions:empty { display:none; }
+#syncView .syncActions button, .syncIntro button, .guide [data-do="sync"] {
+  font-size: 13px;
+  min-height: 37px;
+  padding: 0 12px;
+}
+.syncIntro button { margin-top: 10px; }
+#syncView > .syncActions { justify-content: space-between; }
+.syncConflict > b { display: block; margin-top: 13px; }
+.syncConflict .noteView { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .syncIntro, .syncFiles, .syncConflict { padding: 13px; }
+  #syncView .syncActions button { flex-grow: 1; padding: 0 9px; }
+}

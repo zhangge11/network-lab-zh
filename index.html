@@ -25,7 +25,7 @@ SOFTWARE.
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>网络实验室 · 交互式计算机网络入门</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%232662ed'/%3E%3Cpath d='M20 8 8 29h24z' fill='none' stroke='white' stroke-width='3'/%3E%3Cg fill='white'%3E%3Ccircle cx='20' cy='9' r='5'/%3E%3Ccircle cx='8' cy='29' r='5'/%3E%3Ccircle cx='32' cy='29' r='5'/%3E%3C/g%3E%3C/svg%3E">
 <style>* {
@@ -3662,6 +3662,88 @@ h2 {
     width: 56px;
     font-size: 12px;
   }
+}
+
+/* Automatic progress sync */
+.progressLink { justify-content: flex-start; gap: 4px; }
+.progressLink .ic { margin-left: auto; }
+.syncBar, .syncTitle, .syncFileName, .syncActions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.syncBar {
+  width: 100%;
+  padding: 11px 12px;
+  background: var(--pale);
+  color: var(--blue);
+  border-radius: 9px;
+  border: 1px solid transparent;
+}
+.syncBar:hover { border-color: currentColor; }
+.syncBar span, #linkStatus {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+}
+.syncIntro, .syncFiles, .syncConflict {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+  color: var(--text);
+}
+.syncIntro { background: var(--pale); border-color: transparent; }
+.syncTitle { color: var(--blue); flex-wrap: wrap; row-gap: 3px; }
+.syncTitle h3, .syncConflict h3 {
+  color: var(--ink);
+  font-size: 15px;
+  margin: 0;
+}
+.syncIntro a { color: var(--blue); text-underline-offset: 3px; }
+#dialogBody #syncView p, #syncView ol {
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 9px 0 0;
+  color: var(--text);
+}
+#syncView ol { padding-left: 19px; }
+#syncView li + li { margin-top: 5px; }
+#cacheStatus, #linkStatus { color: var(--teal); }
+#linkStatus.warn { color: #b35320; }
+.dark #linkStatus.warn { color: #ffb080; }
+#syncView .syncTip, #syncView .syncFileName {
+  font-size: 12px;
+  color: var(--muted);
+}
+.syncFileName {
+  margin-top: 12px;
+  background: var(--bg);
+  padding: 10px;
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+.syncFileName span { overflow-wrap: anywhere; }
+.syncFileName time { margin-left: auto; }
+.syncActions {
+  margin: 14px 0 0;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.syncActions:empty { display:none; }
+#syncView .syncActions button, .syncIntro button, .guide [data-do="sync"] {
+  font-size: 13px;
+  min-height: 37px;
+  padding: 0 12px;
+}
+.syncIntro button { margin-top: 10px; }
+#syncView > .syncActions { justify-content: space-between; }
+.syncConflict > b { display: block; margin-top: 13px; }
+.syncConflict .noteView { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .syncIntro, .syncFiles, .syncConflict { padding: 13px; }
+  #syncView .syncActions button { flex-grow: 1; padding: 0 9px; }
 }</style>
 </head>
 <body>
@@ -3679,7 +3761,7 @@ h2 {
 <main id="main" tabindex="-1">
  <header>
   <div class="headline"><button class="mobile plain" data-do="menu" aria-label="实验目录" data-icon="menu"></button><span id="badge"></span><h1 id="title"></h1></div>
-  <div class="links"><span class="offline" title="在浏览器内模拟，不发起网络请求"><i></i>离线模拟</span><span class="divider"></span><button class="plain" data-do="terms" data-icon="book">术语表</button><button class="plain" data-do="guide" data-icon="help">使用指南</button><button class="plain themeButton" data-do="theme" aria-label="切换明暗"></button></div>
+  <div class="links"><button class="plain offline" data-do="sync" title="实验在本地模拟，点击查看离线使用和同步设置" aria-label="离线使用与自动同步"><i></i>离线模拟</button><span class="divider"></span><button class="plain" data-do="terms" data-icon="book">术语表</button><button class="plain" data-do="guide" data-icon="help">使用指南</button><button class="plain themeButton" data-do="theme" aria-label="切换明暗"></button></div>
  </header>
  <p id="subtitle"></p>
  <section id="mission" hidden></section>
@@ -7488,7 +7570,7 @@ function notebook() {
   noteStatus();
 }
 function noteStatus() {
-  $('noteStatus').textContent = canSave ? '保存在当前浏览器' : '仅临时保存，请导出备份';
+  $('noteStatus').textContent = canSave ? (pairing ? '已保存 · ' + progressSync.label() : '保存在当前浏览器') : '仅临时保存，请导出备份';
   $('noteLength').textContent = saved.notes[lab].length + ' / 2000';
 }
 function notesAll() {
@@ -7689,30 +7771,625 @@ function decodeSave(r) {
 }
 let saved = blank(),
   canSave = true,
-  unreadable = false;
+  unreadable = false,
+  pairing = null,
+  localRaw = null;
 try {
-  const raw = localStorage.getItem(key) ?? localStorage.getItem(legacy);
+  localRaw = localStorage.getItem(key);
+  const raw = localRaw ?? localStorage.getItem(legacy);
   if (raw) {
-    const restored = decodeSave(JSON.parse(raw));
-    if (restored) saved = restored;
-    else unreadable = true;
+    const data = JSON.parse(raw);
+    const restored = decodeSave(data);
+    if (restored) {
+      saved = restored;
+      pairing = readPair(data.pairing);
+    } else unreadable = true;
   }
 } catch (error) {
   canSave = false;
   unreadable = error.name === 'SyntaxError';
 }
-function save() {
+let localCopy = decodeSave(saved);
+
+// Only apply actual edits on top of a newer save from a sibling tab or an async file read.
+function rebaseEdits(before, here, incoming) {
+  const merge = (a, b, c) =>
+    Array.isArray(a) ? a.map((v, i) => merge(v, b[i], c[i])) : a === b ? c : b;
+  return Object.fromEntries(
+    Object.keys(incoming).map((k) => [k, merge(before[k], here[k], incoming[k])]),
+  );
+}
+function readLocalChanges() {
+  if (unreadable) return false;
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === localRaw || raw === null) return false;
+    const data = JSON.parse(raw);
+    const incoming = decodeSave(data);
+    if (!incoming) throw Error();
+    saved = rebaseEdits(localCopy, saved, incoming);
+    pairing = readPair(data.pairing);
+    localCopy = incoming;
+    localRaw = raw;
+    return true;
+  } catch (e) {
+    if (e.name !== 'SecurityError') unreadable = true;
+    canSave = false;
+    return false;
+  }
+}
+function persistLocal() {
   if (unreadable) {
     canSave = false;
-    return;
+    return false;
   }
   try {
-    localStorage.setItem(key, JSON.stringify(saved));
+    const raw = JSON.stringify(pairing ? { ...saved, pairing } : saved);
+    if (raw !== localRaw) localStorage.setItem(key, raw);
+    localRaw = raw;
+    localCopy = decodeSave(saved);
     canSave = true;
   } catch {
     canSave = false;
   }
+  return canSave;
 }
+function save() {
+  if (readLocalChanges()) progressSync.refresh();
+  if (persistLocal()) progressSync.changed();
+}
+
+// Sync includes course data only. Theme, animation and speed stay local.
+function learning(s) {
+  const { last, tasks, runs, correct, misses, notes, drills } = s;
+  return { last, tasks, runs, correct, misses, notes, drills };
+}
+function decodeLearning(x) {
+  if (!x || typeof x !== 'object') return null;
+  const s = decodeSave({ ...blank(), ...learning(x) });
+  return s && learning(s);
+}
+function readPair(p) {
+  if (!p || typeof p.id !== 'string' || !/^[a-f0-9-]{36}$/.test(p.id)) return null;
+  const base = decodeLearning(p.base);
+  return base ? { id: p.id, base } : null;
+}
+const syncFormat = 'NetLab.zh.sync.v1';
+function syncDocument(text) {
+  const doc = JSON.parse(text);
+  const data = doc?.format === syncFormat && readPair({ id: doc.id, base: doc.progress });
+  if (!data) throw new SyntaxError();
+  return { id: data.id, progress: data.base };
+}
+
+// Three-way merge against the last common record. Never resolve two edited notes by time.
+function joinLearning(base, here, there) {
+  const joined = decodeLearning(here);
+  const either = (left, right) => left.map((v, i) => v || right[i]);
+  for (const k of ['tasks', 'drills']) joined[k] = either(here[k], there[k]);
+  joined.runs = here.runs.map((n, i) => Math.max(n, there.runs[i]));
+  joined.correct = here.correct.map((v, i) => either(v, there.correct[i]));
+  joined.misses = here.misses.map((row, i) =>
+    row.map((v, j) =>
+      base ? (v === base.misses[i][j] ? there.misses[i][j] : v) : v || there.misses[i][j],
+    ),
+  );
+  if (!base || here.last === base.last) joined.last = there.last;
+  const conflicts = [];
+  for (let i = 0; i < N; i++) {
+    const a = here.notes[i],
+      b = there.notes[i],
+      old = base?.notes[i] ?? '';
+    if (a === old) joined.notes[i] = b;
+    else if (b !== old && b !== a) conflicts.push({ i, local: a, other: b });
+  }
+  const output = decodeLearning(joined);
+  const next = decodeLearning(joined);
+  for (const { i, other } of conflicts) {
+    output.notes[i] = other;
+    next.notes[i] = base?.notes[i] ?? '';
+  }
+  return { joined, output, next, conflicts };
+}
+
+// src/sync.js
+// Stores one user-selected handle, never a directory or an account credential.
+async function handleStore(id, handle) {
+  const db = await new Promise((resolve, reject) => {
+    const req = indexedDB.open('network-lab.zh.links', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('files');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('files', handle === undefined ? 'readonly' : 'readwrite');
+      const store = tx.objectStore('files');
+      const req =
+        handle === undefined ? store.get(id) : handle ? store.put(handle, id) : store.delete(id);
+      tx.oncomplete = () => resolve(req.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function readSyncFile(file, expected) {
+  if (!file.size || file.size > 220000) throw new SyntaxError();
+  const data = syncDocument(await file.text());
+  if (expected && data.id !== expected) throw new SyntaxError();
+  return data;
+}
+
+const identical = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Open a writer only for changes. Reread after locking so stale tabs cannot replace a newer file.
+async function exchangeFile(handle, pair, local, create, active) {
+  const combine = async (file, id) => {
+    if (create) {
+      if (file.size) throw new SyntaxError();
+      return { id, joined: local, next: local, output: local, conflicts: [], write: true };
+    }
+    const doc = await readSyncFile(file, id);
+    const merged = joinLearning(pair?.base, local, doc.progress);
+    return { id: doc.id, ...merged, write: !identical(merged.output, doc.progress) };
+  };
+  let result = await combine(await handle.getFile(), create ? crypto.randomUUID() : pair?.id);
+  if (!result.write || !active()) return result;
+  const stream = await handle.createWritable({ mode: 'exclusive' });
+  try {
+    result = await combine(await handle.getFile(), result.id);
+    if (!result.write || !active()) {
+      await stream.abort();
+      return result;
+    }
+    await stream.write(
+      JSON.stringify({ format: syncFormat, id: result.id, progress: result.output }),
+    );
+    if (!active()) {
+      await stream.abort();
+      return result;
+    }
+    await stream.close();
+  } catch (err) {
+    await stream.abort().catch(() => {});
+    throw err;
+  }
+  return result;
+}
+
+const progressSync = (() => {
+  const web = location.protocol === 'https:' || location.protocol === 'http:';
+  const supported =
+    window.isSecureContext &&
+    typeof window.showOpenFilePicker === 'function' &&
+    typeof window.showSaveFilePicker === 'function' &&
+    typeof crypto.randomUUID === 'function';
+  const access = { mode: 'readwrite' };
+  let offline = web ? 'preparing' : 'file';
+  let handle = null,
+    state = 'idle',
+    error = '',
+    conflicts = [],
+    lastTime = '';
+  let busy = false,
+    again = false,
+    timer,
+    activeID = null,
+    remember = true,
+    untouched = true;
+  const label = () => {
+    if (!canSave) return '临时记录';
+    if (state === 'permission') return '需重新授权';
+    if (state === 'missing') return '需重选文件';
+    if (error) return '同步已暂停';
+    if (conflicts.length) return conflicts.length + ' 条笔记待确认';
+    if (state === 'pending') return '等待同步';
+    if (state === 'working') return '正在同步';
+    if (state === 'ok') return '已同步';
+    if (pairing) return '正在连接';
+    if (offline === 'ready') return '断网可用';
+    if (offline === 'preparing') return '缓存准备中';
+    if (offline === 'failed') return '缓存未就绪';
+    return '设置自动同步';
+  };
+
+  function update() {
+    if ($('syncHint')) $('syncHint').textContent = label();
+    if ($('syncBar')) $('syncBar').textContent = label();
+    if ($('noteStatus') && $('modal').open) noteStatus();
+    if ($('syncView') && $('modal').open) renderSyncView();
+  }
+
+  function refresh() {
+    if (activeID !== (pairing?.id || null)) restore();
+    nav();
+    appearance();
+    $('speed').value = saved.speed;
+    renderTabs();
+    drawTask();
+    if ($('modal').open) {
+      if ($('note') && $('note').value !== saved.notes[lab]) $('note').value = saved.notes[lab];
+      if ($('syncBar') && !$('confirm').textContent) {
+        const y = $('dialogBody').scrollTop;
+        progress();
+        $('dialogBody').scrollTop = y;
+      }
+    }
+    update();
+  }
+
+  // No automatic permission requests. A click on the reconnect button is always required.
+  async function restore() {
+    handle = null;
+    activeID = pairing?.id || null;
+    error = lastTime = '';
+    conflicts = [];
+    state = 'idle';
+    remember = true;
+    update();
+    if (!activeID) return;
+    const id = activeID;
+    const current = await handleStore(id).catch(() => null);
+    if (activeID !== id) return;
+    handle = current;
+    if (handle) schedule(0);
+    else {
+      state = 'missing';
+      update();
+    }
+  }
+
+  function schedule(ms) {
+    clearTimeout(timer);
+    if (!handle || !canSave) return;
+    timer = setTimeout(() => run(), ms);
+  }
+
+  function changed() {
+    if (!pairing || !handle || state === 'permission' || state === 'missing' || error) return;
+    if (!identical(learning(saved), pairing.base)) {
+      state = 'pending';
+      update();
+      schedule(230);
+    }
+  }
+
+  function explain(err) {
+    if (err.name === 'SyntaxError')
+      return '文件为空、格式有误或不是原来的同步文件。已保留本页记录，请重新选择正确的文件。';
+    if (err.name === 'NotFoundError') return '找不到同步文件。若移动了文件，请重新选择。';
+    if (err.name === 'NotAllowedError' || err.name === 'SecurityError')
+      return '浏览器未允许读写。请允许访问所选文件，或使用同一浏览器的离线网址。';
+    if (err.name === 'NoModificationAllowedError')
+      return '文件正在被其他窗口使用，稍后会自动重试。';
+    return '本次未能同步。请检查文件权限和磁盘空间，进度仍保存在本页。';
+  }
+
+  async function run(action = 'auto') {
+    if (busy) {
+      again = true;
+      return;
+    }
+    if (!canSave) return;
+    if (readLocalChanges()) refresh();
+    if (!canSave) return;
+    const picking = action === 'new' || action === 'choose';
+    if (!picking && !handle) return;
+    if (action === 'new' && pairing) return;
+    busy = true;
+    const initial = activeID,
+      original = handle;
+    const active = () => initial === activeID && original === handle;
+    const previous = state,
+      previousError = error;
+    if (action !== 'auto' || state === 'pending' || state === 'idle') state = 'working';
+    error = '';
+    update();
+    try {
+      let candidate = handle;
+      if (picking) {
+        const opts = {
+          types: [{ description: '网络实验室同步文件', accept: { 'application/json': ['.json'] } }],
+          excludeAcceptAllOption: true,
+        };
+        if (action === 'new') {
+          candidate = await window.showSaveFilePicker({
+            ...opts,
+            suggestedName: '网络实验室-同步.netlab.json',
+          });
+        } else {
+          [candidate] = await window.showOpenFilePicker({ ...opts, multiple: false });
+          await readSyncFile(await candidate.getFile(), pairing?.id);
+        }
+      }
+      if (action !== 'auto') {
+        if ((await candidate.requestPermission(access)) !== 'granted')
+          throw new DOMException('', 'NotAllowedError');
+      } else if ((await candidate.queryPermission(access)) !== 'granted') {
+        state = 'permission';
+        return;
+      }
+      if (readLocalChanges()) refresh();
+      if (!active() || !canSave) return;
+      const before = decodeLearning(saved);
+      const cursor = pairing;
+      const result = await exchangeFile(candidate, cursor, before, action === 'new', active);
+      if (readLocalChanges()) refresh();
+      if (!active() || !canSave) return;
+      // Another tab may have already committed a newer file exchange.
+      if (pairing !== cursor && !identical(pairing, cursor)) {
+        again = true;
+        return;
+      }
+      const edited = !identical(before, learning(saved));
+      const merged = rebaseEdits(before, learning(saved), result.joined);
+      const different = !identical(merged, learning(saved));
+      const received = different || !identical(conflicts, result.conflicts);
+      const prior = pairing;
+      pairing = { id: result.id, base: result.next };
+      saved = { ...saved, ...merged };
+      if (!persistLocal()) {
+        pairing = prior;
+        error = '浏览器空间不足，请导出备份。';
+        refresh();
+        return;
+      }
+      activeID = result.id;
+      handle = candidate;
+      conflicts = result.conflicts;
+      state = 'ok';
+      if (!lastTime || received || result.write || action !== 'auto') {
+        lastTime = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      }
+      if (picking) {
+        remember = await handleStore(activeID, handle).then(
+          () => true,
+          () => false,
+        );
+      }
+      if (edited) again = true;
+      if (received || picking) {
+        if (untouched && saved.last !== lab && !$('modal').open) openLab(saved.last);
+        refresh();
+      }
+    } catch (err) {
+      if (!active()) return;
+      if (err.name === 'AbortError' && picking) {
+        state = previous;
+        error = previousError;
+      } else if (handle && (err.name === 'NotAllowedError' || err.name === 'SecurityError'))
+        state = 'permission';
+      else {
+        state = 'error';
+        error = explain(err);
+        if (err.name === 'NoModificationAllowedError') schedule(850);
+      }
+    } finally {
+      busy = false;
+      update();
+      if (again) {
+        again = false;
+        schedule(100);
+      }
+    }
+  }
+
+  function disconnect() {
+    if (busy || !pairing) return;
+    const old = pairing;
+    pairing = null;
+    if (!persistLocal()) {
+      pairing = old;
+      update();
+      return;
+    }
+    clearTimeout(timer);
+    restore();
+    handleStore(old.id, null).catch(() => {});
+    update();
+  }
+
+  function resolveNote(index, choice) {
+    const conflict = conflicts.find((c) => c.i === index);
+    if (!conflict || busy || !pairing) return;
+    if (readLocalChanges() || saved.notes[index] !== conflict.local) {
+      refresh();
+      schedule(0);
+      return;
+    }
+    const { local, other } = conflict;
+    const value = choice === 'file' ? other : choice === 'both' ? local + '\n\n' + other : local;
+    if (value.length > 2000) return;
+    pairing.base.notes[index] = other;
+    saved.notes[index] = value;
+    conflicts = conflicts.filter((c) => c !== conflict);
+    persistLocal();
+    state = 'pending';
+    update();
+    schedule(0);
+  }
+
+  // Cache the exact application, never the user's records. No worker is requested from file://.
+  async function prepareOffline() {
+    if (!web) return;
+    try {
+      if (!navigator.serviceWorker || !window.caches) throw Error();
+      const root = new URL('./', location.href).href;
+      const existing = async () => {
+        const registration = await navigator.serviceWorker.getRegistration(root);
+        if (!registration?.active || registration.scope !== root) return false;
+        const names = await caches.keys();
+        for (const name of names) {
+          if (
+            name.startsWith('netlab.zh:' + root + ':') &&
+            (await caches.match(new URL('index.html', root).href, { cacheName: name }))
+          )
+            return true;
+        }
+        return false;
+      };
+      if (await existing()) {
+        offline = 'ready';
+        update();
+      }
+      const reg = await navigator.serviceWorker.register('./sw.js', {
+        scope: './',
+        updateViaCache: 'none',
+      });
+      if (!reg.active) {
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((_, reject) => setTimeout(reject, 20000)),
+        ]);
+      }
+      if (!(await existing())) {
+        if (!reg.active || reg.scope !== root) throw Error();
+        const restored = await new Promise((resolve) => {
+          const channel = new MessageChannel();
+          const finish = (ok) => {
+            clearTimeout(timeout);
+            channel.port1.close();
+            resolve(ok);
+          };
+          const timeout = setTimeout(() => finish(false), 15000);
+          channel.port1.onmessage = (e) => finish(e.data === true);
+          reg.active.postMessage('check-netlab-cache', [channel.port2]);
+        });
+        if (!restored) throw Error();
+      }
+      offline = 'ready';
+    } catch {
+      if (offline !== 'ready') offline = 'failed';
+    }
+    update();
+  }
+
+  function start() {
+    for (const type of ['pointerdown', 'input', 'keydown']) {
+      document.addEventListener(
+        type,
+        () => {
+          untouched = false;
+        },
+        { once: true, capture: true },
+      );
+    }
+    window.addEventListener('storage', (event) => {
+      if (event.key === key && readLocalChanges()) refresh();
+    });
+    const wake = () => {
+      if (document.hidden) return;
+      if (readLocalChanges()) refresh();
+      if (handle && state !== 'permission' && !error) schedule(0);
+    };
+    window.addEventListener('focus', wake);
+    window.addEventListener('pageshow', wake);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) wake();
+      else if (state === 'pending') run();
+    });
+    window.addEventListener('online', () => {
+      if (offline === 'failed') prepareOffline();
+    });
+    setInterval(() => {
+      if (handle && !document.hidden && state === 'ok' && !busy) schedule(0);
+    }, 4000);
+    restore();
+    prepareOffline();
+  }
+
+  function open() {
+    modal('自动同步', '<div id="syncView"></div>');
+    renderSyncView();
+  }
+  function renderSyncView() {
+    const container = $('syncView');
+    const canChoose = supported && canSave;
+    const btn = (action, text, style = 'outline') =>
+      `<button class="${style}" data-sync="${action}" ${busy && state === 'working' ? 'disabled' : ''}>${text}</button>`;
+    const webDetail = {
+      preparing: '正在保存网页，请先保持联网，等到显示“断网可用”再离线。',
+      ready: '收藏当前网址。断网后用同一浏览器、同一用户配置打开这个书签，进度和笔记会自动延续。',
+      failed: '暂未完成缓存。请联网重试，或使用下载的单文件版。隐私窗口可能无法保留记录。',
+    };
+    const needsHelp = state === 'permission' || state === 'missing' || error || !canSave;
+    const summary = !canSave
+      ? '浏览器暂时无法保存学习记录。请先导出备份并检查网站存储权限。'
+      : error ||
+        (state === 'permission'
+          ? '浏览器需要你再次允许读写。授权后会自动合并这段时间的进度。'
+          : state === 'missing'
+            ? '未找到已保存的文件授权。请重新选择原来的同步文件。'
+            : !supported
+              ? '此浏览器不支持直接读写文件。可用桌面版 Chrome 或 Edge 配对，或直接使用上方的书签方式。'
+              : pairing
+                ? '本页和同步文件会自动合并。打开页面、切回窗口或更改记录时都会检查。'
+                : '适合经常双击 HTML 文件学习的人。同一台电脑上，网页和本地版各设置一次。');
+    const buttons = !canChoose
+      ? ''
+      : pairing
+        ? (handle
+            ? btn('retry', state === 'permission' ? '重新授权' : '立即同步', 'primary')
+            : '') +
+          (needsHelp ? btn('choose', '重选原文件') : '') +
+          btn('disconnect', '断开同步', 'plain danger')
+        : btn('new', '新建同步文件', 'primary') + btn('choose', '连接已有文件');
+    const details = conflicts
+      .map(({ i, local, other }) => {
+        const action = (id, text) =>
+          `<button class="outline" data-note-choice="${id}" data-idx="${i}">${text}</button>`;
+        return `<section class="syncConflict"><h3>${pad(i + 1)}　${labs[i].name}</h3><p>两边都改过这篇笔记，请选择要同步的内容。其他进度会继续同步。</p>
+        <b>本页</b><pre class="noteView">${esc(local || '（空白）')}</pre>
+        <b>文件</b><pre class="noteView">${esc(other || '（空白）')}</pre>
+        <div class="syncActions">${action('local', '保留本页')}${action('file', '使用文件')}${local && other && local.length + other.length + 2 <= 2000 ? action('both', '合并两份') : ''}</div></section>`;
+      })
+      .join('');
+    const html = `<div class="syncIntro">
+      <div class="syncTitle">${ico('globe', 20)}<h3>同一网址，在线离线接着学</h3></div>
+      ${
+        web
+          ? `<p><strong id="cacheStatus">${offline === 'ready' ? '断网可用' : offline === 'failed' ? '缓存未就绪' : '正在准备'}</strong>　${webDetail[offline]}</p>${offline === 'failed' ? btn('cache', '重新缓存') : ''}`
+          : '<p>首次联网打开<a href="https://zhangge11.github.io/network-lab-zh/" target="_blank" rel="noopener noreferrer">在线实验室</a>，等“断网可用”后收藏网址。以后直接用书签，联网和断网共用进度。</p>'
+      }
+      </div>
+      <section class="syncFiles">
+      <div class="syncTitle">${ico('file', 20)}<h3>与本地 HTML 同步</h3>
+      <strong id="linkStatus" role="status" class="${needsHelp ? 'warn' : ''}">${!pairing && !needsHelp && state !== 'working' ? '未连接' : esc(label())}</strong></div>
+      <p>${esc(summary)}</p>
+      ${!pairing && canChoose ? `<ol><li>在任意一端<strong>新建同步文件</strong>，存到自己的文件夹，请使用新文件名。</li><li>在另一端打开“学习记录 → 自动同步”，点<strong>连接已有文件</strong>，选择同一份文件并允许读写。</li></ol>` : ''}
+      ${pairing && handle ? `<div class="syncFileName">${ico('file', 15)}<span>${esc(handle.name)}</span>${lastTime ? `<time>上次同步 ${lastTime}</time>` : ''}</div>` : ''}
+      ${pairing && !remember ? '<p>浏览器无法记住授权，重开时请重新选择原文件。</p>' : ''}
+      <div class="syncActions">${buttons}</div>
+      ${canChoose ? '<p class="syncTip">文件包含进度、错题和个人笔记，请勿公开分享。只读写你选定的文件，学习记录不会上传到 GitHub。浏览器可能要求再次授权。</p>' : ''}
+      ${pairing ? '<p class="syncTip">断开仅停止本端同步，两边记录都会保留。如需导入或清空记录，请先断开。</p>' : ''}
+      </section>${details}
+      <div class="syncActions"> <button class="plain" data-do="progress">${ico('left', 15)}学习记录</button>
+      ${lab !== saved.last ? `<button class="outline" data-lab="${saved.last}">继续实验 ${pad(saved.last + 1)}</button>` : ''}</div>`;
+    if (container._lastHTML !== html) {
+      const focused = document.activeElement?.dataset.sync;
+      container.innerHTML = html;
+      container._lastHTML = html;
+      if (focused)
+        container.querySelector('[data-sync="' + focused + '"]')?.focus({ preventScroll: true });
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button || button.disabled) return;
+    const action = button.dataset.sync;
+    if (action === 'cache') {
+      offline = 'preparing';
+      update();
+      prepareOffline();
+    } else if (action === 'disconnect') disconnect();
+    else if (action) run(action);
+    else if (button.dataset.noteChoice) resolveNote(+button.dataset.idx, button.dataset.noteChoice);
+  });
+  return { start, open, changed, refresh, label };
+})();
 
 // src/terminal.js
 // Simulated, fixed read-only command output. Nothing is passed to a shell.
@@ -7806,7 +8483,7 @@ function nav() {
     .join('');
   const total = labs.filter((l, i) => done(i)).length;
   $('progress').innerHTML =
-    `<span class="progressHead">学习进度 <span><strong>${total}</strong> / ${N}</span></span><span class="bars">${labs.map((l, i) => `<i class="${done(i) ? 'full' : saved.runs[i] || countCorrect(i) ? 'some' : ''}"></i>`).join('')}</span><span class="progressLink">${canSave ? '查看学习记录' : '临时记录 · 导出备份'}${ico('right', 15)}</span>`;
+    `<span class="progressHead">学习进度 <span><strong>${total}</strong> / ${N}</span></span><span class="bars">${labs.map((l, i) => `<i class="${done(i) ? 'full' : saved.runs[i] || countCorrect(i) ? 'some' : ''}"></i>`).join('')}</span><span class="progressLink">学习记录 · <span id="syncHint">${progressSync.label()}</span>${ico('right', 15)}</span>`;
 }
 function openLab(i) {
   pause();
@@ -8358,15 +9035,16 @@ function runCmd(v) {
 function guide() {
   modal(
     '使用指南',
-    `<div class="guide"><div class="strip">网络实验室 2.0　·　12 个实验，36 道练习，11 个排障案例。</div>
+    `<div class="guide"><div class="strip">网络实验室 2.1　·　12 个实验，36 道练习，11 个排障案例。</div>
  <h3>第一次使用</h3><p>从实验 01 开始。先按“开始实验”看完整过程，再用“单步”慢慢观察。点击拓扑图中的设备可以查看它的作用。右上角的放大按钮可进入专注视图。</p>
  <h3>改变条件，比较结果</h3><p>修改参数会回到起点。“重置”保留当前参数，“恢复默认”恢复本实验的初始条件。下方“试一试”会按预设重新设置本轮参数。连续完成两次不同设置的实验，就能比较结果。</p>
  <h3>播放与回看</h3><p>拖动时间轴或点击步骤可直接定位。焦点在空白处时，空格键播放或暂停，左右方向键回看或前进，Esc 退出放大视图。动画按便于观察的节奏播放，图上的毫秒数是累计模拟时间。</p>
  <h3>怎样动手挑战？</h3><p>每个实验底部都有一道选做挑战。点击“开始挑战”会载入起始条件，请按要求调整参数并运行到结尾。卡住时可以看提示。实验 06 需要两次访问，实验 07 需要在模拟终端操作。切换实验会结束当前挑战，已经通过的挑战会保留。</p>
  <h3>怎样完成一个实验？</h3><p>把流程看到最后一步（包括故障结尾），再答对 3 道随堂练习。顺序不限。学习记录自动保存在当前浏览器，可以导出 JSON 备份。移动 HTML 文件、使用隐私窗口或清理浏览器数据后，记录可能不可用。</p>
+ <h3>怎样在线、离线接着学？</h3><p>首次联网打开网页版，等“学习记录”里显示“断网可用”后收藏网址。断网时用同一浏览器打开书签即可继续。如果也常双击单文件版，请在两端连接同一个同步文件，自动合并进度、错题和笔记。</p><button class="outline" data-do="sync">设置自动同步</button>
  <h3>排查、复习与记录</h3><p>左侧切换“基础”和“进阶”可查看全部课程。“排障训练”可以从线索判断原因并复现故障。“错题与自测”可以重练未掌握的题，独立自测不改变课程成绩。点击“实验步骤”右侧的“明细”搜索事件，或从“笔记与报告”导出 Markdown。笔记随进度一起备份。</p>
  <button id="motionSwitch" aria-pressed="${saved.reduced}" class="outline" data-do="motion">${saved.reduced ? '已减少动态效果' : '减少动态效果'}</button>
- <h3>安全与范围</h3><p>全部计算都在本页完成，所有网络、文件、证书和命令均为模拟。不会连接输入的域名或服务器，不执行系统命令，不更改网络设置。示例 IP 使用私网或文档地址。实际操作仅限自己的设备或明确获授权的环境。</p>
+ <h3>安全与范围</h3><p>实验中的网络、文件、证书和命令均为模拟。网页版会下载离线页面。选择同步文件后，浏览器只读写你授权的学习记录文件。不会连接输入的域名或服务器，不执行系统命令，不更改网络设置。示例 IP 使用私网或文档地址。实际操作仅限自己的设备或明确获授权的环境。</p>
  <h3>拓展阅读</h3><p>可按名称查阅 MDN《浏览器的工作原理》、RFC 1034（DNS）、3022（NAT）、9293（TCP）、768（UDP）、9110（HTTP）、8446（TLS 1.3）、6349（吞吐量）、WireGuard 概念介绍及 OpenBSD ssh(1) 手册。进阶部分可查 RFC 2131、826、4861、5952、8305、8200、1191、1812 和 792。阅读本实验无需联网。</p></div>`,
   );
 }
@@ -8391,9 +9069,9 @@ function progress() {
   modal(
     '学习记录',
     `<div class="summary"><div><b>${labs.filter((_, i) => done(i)).length} / ${N}</b>完成实验</div><div><b>${saved.correct.flat().filter(Boolean).length} / ${Q}</b>答对题目</div><div><b>${saved.runs.filter(Boolean).length} / ${N}</b>已看完流程</div><div><b>${saved.tasks.filter(Boolean).length} / ${N}</b>通过挑战</div></div>
- <p class="extraScore">排障训练　${saved.drills.filter(Boolean).length} / ${drills.length}　　待复习　${questionIds(true).length} 题</p><div class="records">${labs.map((l, i) => `<button data-lab="${i}">${ico(done(i) ? 'done' : l.icon, 18)}<b>${l.name}${saved.tasks[i] ? '<em title="已通过挑战">' + ico('target', 14) + '</em>' : ''}</b><span>${saved.runs[i] ? '已看完' : '未看完'} · ${countCorrect(i)}/3 题</span>${ico('right', 16)}</button>`).join('')}</div>
- <p>${canSave ? '记录保存在当前浏览器。移动文件或更换浏览器前，建议先导出备份。' : '当前浏览器未允许持久保存，关闭页面前请导出记录。'}备份含进度、错题、笔记和偏好，不含终端输入。</p>
- <div class="recordButtons"><button class="outline" data-do="export">${ico('downfile', 16)}导出记录</button><button class="outline" data-do="import">${ico('upfile', 16)}导入记录</button><button class="plain danger" data-do="clear">清空记录</button><input type="file" hidden accept="application/json,.json" id="importFile"></div><div id="confirm" role="status"></div>`,
+ <p class="extraScore">排障训练　${saved.drills.filter(Boolean).length} / ${drills.length}　　待复习　${questionIds(true).length} 题</p><button class="syncBar" data-do="sync">${ico('arrows',18)}<b>自动同步</b><span id="syncBar">${progressSync.label()}</span>${ico('right',16)}</button><div class="records">${labs.map((l, i) => `<button data-lab="${i}">${ico(done(i) ? 'done' : l.icon, 18)}<b>${l.name}${saved.tasks[i] ? '<em title="已通过挑战">' + ico('target', 14) + '</em>' : ''}</b><span>${saved.runs[i] ? '已看完' : '未看完'} · ${countCorrect(i)}/3 题</span>${ico('right', 16)}</button>`).join('')}</div>
+ <p>${canSave ? '记录保存在当前浏览器。清理浏览器数据前请先备份。' : '当前浏览器未允许持久保存，关闭页面前请导出记录。'}备份含进度、错题、笔记和偏好，不含终端输入。${pairing?'请先断开自动同步，再导入或清空本页记录。':''}</p>
+ <div class="recordButtons"><button class="outline" data-do="export">${ico('downfile', 16)}导出记录</button><button class="outline" data-do="import" ${pairing?"disabled":""}>${ico('upfile', 16)}导入记录</button><button class="plain danger" data-do="clear" ${pairing?"disabled":""}>清空记录</button><input type="file" hidden accept="application/json,.json" id="importFile"></div><div id="confirm" role="status"></div>`,
   );
 }
 let pending;
@@ -8594,6 +9272,7 @@ document.addEventListener('click', (e) => {
     },
     menu: () => document.body.classList.toggle('menu-open'),
     close: () => $('modal').close(),
+    sync: progressSync.open,
     export: exportProgress,
     import: () => $('importFile').click(),
     clear: () => {
@@ -8602,11 +9281,12 @@ document.addEventListener('click', (e) => {
         '<p>清空后会丢失进度、答题记录、错题及所有笔记。此操作无法撤销。</p><button class="outline danger" data-do="replace">确认清空</button> <button class="plain" data-do="progress">取消</button>';
     },
     replace: () => {
-      if (pending) {
+      if (pending && !pairing) {
         unreadable = false;
         saved = pending;
         pending = null;
         lastResult = {};
+        persistLocal();
         save();
         $('modal').close();
         openLab(saved.last);
@@ -8706,6 +9386,7 @@ document.querySelectorAll('[data-icon]').forEach((el) => {
   el.insertAdjacentHTML('afterbegin', ico(el.dataset.icon));
 });
 openLab(lab);
+progressSync.start();
 new ResizeObserver(() => layout()).observe($('scene'));
 if (!canSave)
   toast(

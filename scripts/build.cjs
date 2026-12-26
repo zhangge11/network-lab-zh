@@ -1,5 +1,6 @@
 // Keep the download self-contained. Uses only the Node.js standard library.
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n?/g, '\n').trimEnd();
@@ -13,10 +14,13 @@ const modules = [
   'observations',
   'study',
   'state',
+  'sync',
   'terminal',
   'app',
 ];
-const js = modules.map((name) => '// src/' + name + '.js\n' + read('src/' + name + '.js')).join('\n\n');
+const js = modules
+  .map((name) => '// src/' + name + '.js\n' + read('src/' + name + '.js'))
+  .join('\n\n');
 const css = read('src/style.css');
 const source = read('src/template.html');
 for (const marker of ['/*style*/', '/*app*/']) {
@@ -31,11 +35,19 @@ const html =
     .replace('<!doctype html>', () => '<!doctype html>\n<!--\n' + read('LICENSE') + '\n-->')
     .replace('/*style*/', () => css)
     .replace('/*app*/', () => js) + '\n';
-if (process.argv.includes('--check')) {
-  if (html !== fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/\r\n?/g, '\n'))
-    throw new Error('index.html 与源码不同步，请运行 npm run build');
-  console.log('The offline file matches the source.');
-} else {
-  fs.writeFileSync(path.join(root, 'index.html'), html, 'utf8');
-  console.log('Built index.html (' + Buffer.byteLength(html) + ' bytes)');
+const revision = createHash('sha256').update(html).digest('hex');
+const sw = read('src/worker.js').replace('__REVISION__', revision) + '\n';
+for (const [file, body] of [
+  ['index.html', html],
+  ['sw.js', sw],
+]) {
+  const dest = path.join(root, file);
+  if (process.argv.includes('--check')) {
+    if (body !== fs.readFileSync(dest, 'utf8').replace(/\r\n?/g, '\n'))
+      throw new Error(file + ' 与源码不同步，请运行 npm run build');
+    console.log(file + ' matches the source.');
+  } else {
+    fs.writeFileSync(dest, body, 'utf8');
+    console.log('Built ' + file + ' (' + Buffer.byteLength(body) + ' bytes)');
+  }
 }
