@@ -13,6 +13,9 @@
 | `src/widgets.js`、`src/terminal.js` | 交互组件、挑战和只读终端示例 |
 | `src/study.js`、`src/state.js` | 排障、自测、笔记、导出和旧记录迁移 |
 | `src/sync.js`、`src/state.js` | 文件授权、变更合并、同步状态和冲突选择 |
+| `src/cloud.js`、`src/cloud-crypto.js`、`src/cloud-view.js` | 云同步队列、浏览器加密与配对界面 |
+| `cloud/` | 同步服务、SQL 表结构、可选自托管说明 |
+| `vendor/` | 内置二维码生成库和许可证 |
 | `src/worker.js` | 同一网址离线打开、页面版本校验和缓存修复 |
 | `src/app.js` | 播放控制、导航、对话框和事件 |
 | `scripts/build.cjs` | 按模块顺序生成根目录的 `index.html` 和 `sw.js` |
@@ -26,6 +29,8 @@
 npm run build
 npm test
 ```
+
+如涉及云端接口，请同时在 Node.js 22.13 或更高版本上运行 `npm run test:worker`，使用本机临时 SQLite 库检查空间隔离、条件更新、容量与删除。测试不需要线上令牌。云同步的浏览器回归使用隔离的内存端点，并拦截其他出站请求。请勿把实际配对码、二维码截图、完整请求体、云端记录或私有部署配置加入仓库。
 
 开发机器已有 Playwright 时可以额外跑浏览器测试。没有安装时，可在独立开发环境中使用以下命令准备浏览器。安装开发工具需要联网，实验运行本身不需要联网。
 

@@ -66,6 +66,7 @@ let saved = blank(),
   canSave = true,
   unreadable = false,
   pairing = null,
+  cloudInfo = null,
   localRaw = null;
 try {
   localRaw = localStorage.getItem(key);
@@ -76,6 +77,7 @@ try {
     if (restored) {
       saved = restored;
       pairing = readPair(data.pairing);
+      cloudInfo = readCloud(data.cloudInfo);
     } else unreadable = true;
   }
 } catch (error) {
@@ -102,6 +104,7 @@ function readLocalChanges() {
     if (!incoming) throw Error();
     saved = rebaseEdits(localCopy, saved, incoming);
     pairing = readPair(data.pairing);
+    cloudInfo = readCloud(data.cloudInfo);
     localCopy = incoming;
     localRaw = raw;
     return true;
@@ -117,7 +120,11 @@ function persistLocal() {
     return false;
   }
   try {
-    const raw = JSON.stringify(pairing ? { ...saved, pairing } : saved);
+    const raw = JSON.stringify({
+      ...saved,
+      pairing: pairing || undefined,
+      cloudInfo: cloudInfo || undefined,
+    });
     if (raw !== localRaw) localStorage.setItem(key, raw);
     localRaw = raw;
     localCopy = decodeSave(saved);
@@ -129,7 +136,42 @@ function persistLocal() {
 }
 function save() {
   if (readLocalChanges()) progressSync.refresh();
-  if (persistLocal()) progressSync.changed();
+  if (persistLocal()) {
+    progressSync.changed();
+    cloudSync.changed();
+  }
+}
+
+// Keep revision and merge base atomic with the local learning record. No pairing code in backups.
+function readCloud(value) {
+  const p = readPair(value);
+  if (
+    !p ||
+    !Number.isSafeInteger(value.rev) ||
+    value.rev < 0 ||
+    !Number.isSafeInteger(value.time) ||
+    value.time < 0 ||
+    value.time > 8640000000000000 ||
+    !Array.isArray(value.conflicts) ||
+    value.conflicts.length > N
+  )
+    return null;
+  const conflicts = [];
+  for (const row of value.conflicts) {
+    if (
+      !row ||
+      !Number.isInteger(row.i) ||
+      row.i < 0 ||
+      row.i >= N ||
+      typeof row.local !== 'string' ||
+      row.local.length > 2000 ||
+      typeof row.other !== 'string' ||
+      row.other.length > 2000
+    )
+      return null;
+    conflicts.push({ i: row.i, local: row.local, other: row.other });
+  }
+  return { ...p, rev: value.rev, time: value.time, conflicts };
 }
 
 // Sync includes course data only. Theme, animation and speed stay local.

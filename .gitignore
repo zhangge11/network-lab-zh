@@ -13,5 +13,8 @@ features-*.png
 challenge*.png
 网络实验室-*.json
 *.netlab.json
+cloud/wrangler.toml
+.wrangler/
+.dev.vars*
 实验*.md
 网络实验室-全部笔记.md

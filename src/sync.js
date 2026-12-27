@@ -105,10 +105,12 @@ const progressSync = (() => {
     if ($('syncBar')) $('syncBar').textContent = label();
     if ($('noteStatus') && $('modal').open) noteStatus();
     if ($('syncView') && $('modal').open) renderSyncView();
+    if (cloudInfo) cloudView.status();
   }
 
   function refresh() {
     if (activeID !== (pairing?.id || null)) restore();
+    cloudSync.observe();
     nav();
     appearance();
     $('speed').value = saved.speed;
@@ -255,6 +257,7 @@ const progressSync = (() => {
         );
       }
       if (edited) again = true;
+      if (different) cloudSync.changed();
       if (received || picking) {
         if (untouched && saved.last !== lab && !$('modal').open) openLab(saved.last);
         refresh();
@@ -311,6 +314,7 @@ const progressSync = (() => {
     saved.notes[index] = value;
     conflicts = conflicts.filter((c) => c !== conflict);
     persistLocal();
+    cloudSync.changed();
     state = 'pending';
     update();
     schedule(0);
@@ -451,7 +455,7 @@ const progressSync = (() => {
         <div class="syncActions">${action('local', '保留本页')}${action('file', '使用文件')}${local && other && local.length + other.length + 2 <= 2000 ? action('both', '合并两份') : ''}</div></section>`;
       })
       .join('');
-    const html = `<div class="syncIntro">
+    const html = `<button class="syncBar cloudBar" data-do="cloud">${ico("cloud",19)}<b>手机与电脑云同步</b>${ico("right",16)}</button><div class="syncIntro">
       <div class="syncTitle">${ico('globe', 20)}<h3>同一网址，在线离线接着学</h3></div>
       ${
         web

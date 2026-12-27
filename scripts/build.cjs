@@ -15,12 +15,19 @@ const modules = [
   'study',
   'state',
   'sync',
+  'cloud-crypto',
+  'cloud',
+  'cloud-view',
   'terminal',
   'app',
 ];
-const js = modules
-  .map((name) => '// src/' + name + '.js\n' + read('src/' + name + '.js'))
-  .join('\n\n');
+const js =
+  '/* qrcode-generator 2.0.4\n' +
+  read('vendor/qrcode-LICENSE.txt') +
+  '\n*/\n' +
+  read('vendor/qrcode.js') +
+  '\n\n' +
+  modules.map((name) => '// src/' + name + '.js\n' + read('src/' + name + '.js')).join('\n\n');
 const css = read('src/style.css');
 const source = read('src/template.html');
 for (const marker of ['/*style*/', '/*app*/']) {

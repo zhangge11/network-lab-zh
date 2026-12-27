@@ -25,7 +25,7 @@ SOFTWARE.
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src https://netlab-zh-sync.immensetrout16.chatgpt.site/api/v1/sync; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>网络实验室 · 交互式计算机网络入门</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%232662ed'/%3E%3Cpath d='M20 8 8 29h24z' fill='none' stroke='white' stroke-width='3'/%3E%3Cg fill='white'%3E%3Ccircle cx='20' cy='9' r='5'/%3E%3Ccircle cx='8' cy='29' r='5'/%3E%3Ccircle cx='32' cy='29' r='5'/%3E%3C/g%3E%3C/svg%3E">
 <style>* {
@@ -3744,6 +3744,102 @@ h2 {
 @media (max-width: 520px) {
   .syncIntro, .syncFiles, .syncConflict { padding: 13px; }
   #syncView .syncActions button { flex-grow: 1; padding: 0 9px; }
+}
+
+/* Optional cross-device sync */
+.links #cloudTop {
+  position: relative;
+  display: inline-flex;
+  gap: 6px;
+  color: var(--blue);
+}
+#cloudTop.isLinked::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 13px;
+  width: 7px;
+  height: 7px;
+  background: var(--teal);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface,#fff);
+}
+#cloudTop.needsHelp::after {background:#ee8719;}
+.cloudBar {margin-bottom: 9px;}
+.cloudBar + .syncBar {color:var(--text); background:var(--bg);}
+.cloudBar .ic:last-child {margin-left:auto;}
+.cloudBar span {margin-left:auto;}
+.cloudBar span + .ic:last-child {margin-left:0;}
+#cloudView {font-size:14px; color:var(--text); overflow-wrap:anywhere;}
+#dialogBody #cloudView p {font-size:14px; color:var(--text); margin:10px 0 0; line-height:1.8;}
+#cloudView .syncIntro,#cloudView .syncFiles {padding:18px;}
+#cloudView h3 {font-size:16px;}
+#cloudView #cloudStatus {color:var(--teal); font-size:14px; margin-left:auto;}
+#cloudView .syncActions button {min-height:40px; font-size:14px; padding:0 15px;}
+#cloudView .syncActions .plain {padding:0 5px;}
+.cloudStats {display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px;margin-top:16px;}
+.cloudStats div {font-size:13px; color:var(--muted); border-left:1px solid var(--border);}
+.cloudStats div:first-child {border-left:0;}
+.cloudStats b {display:block;font-size:18px;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums;margin-bottom:4px;}
+.pairChoice {display:grid;gap:10px;}
+.pairChoice button {
+  min-height:74px;
+  width:100%;
+  justify-content:flex-start;
+  text-align:left;
+  gap:14px;
+  padding:12px 17px;
+  background:var(--surface,#fff);
+  color:var(--blue);
+  border:1px solid var(--border);
+  border-radius:12px;
+}
+.pairChoice button:hover {border-color:var(--blue);background:var(--pale);}
+.pairChoice b {display:block; font-size:15px; color:var(--ink);}
+.pairChoice small {display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:3px;}
+.pairChoice .ic:last-child{margin-left:auto;}
+#dialogBody #cloudView .cloudFoot {font-size:13px;color:var(--muted);}
+#cloudView .inlineLink {color:var(--blue);display:inline;padding:0 3px;font-size:inherit;line-height:inherit;vertical-align:baseline;}
+#cloudView .cloudWarn,#cloudHint:not(:empty) {padding:11px 14px;border-radius:9px;background:#fff6e6;color:#88451d;font-size:13px;line-height:1.7;margin-top:14px;}
+#dialogBody #cloudView .cloudWarn {color:#88451d;font-size:13px;}
+.dark #dialogBody #cloudView .cloudWarn,.dark #cloudHint:not(:empty) {color:#ffe1ae;background:#402e1f;}
+.cloudManage {display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin:16px 0 0;padding:13px 0 0;border-top:1px solid var(--border);}
+.cloudManage button {min-height:34px;font-size:13px;}
+.cloudConsent {display:flex;align-items:center;gap:10px;line-height:1.6;cursor:pointer;}
+.cloudConsent input{width:18px;height:18px;accent-color:var(--blue);flex-shrink:0;}
+.pairLabel {display:block;color:var(--text);font-weight:600;margin:14px 0 7px;}
+.pairInput,.pairOutput {
+  display:block;
+  width:100%;
+  min-width:0;
+  height:46px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--bg);
+  font:16px/1.4 var(--mono);
+  color:var(--ink);
+  padding:10px 12px;
+}
+.pairOutput {font-size:16px;letter-spacing:.025em;text-align:center;user-select:all;resize:none;display:block;overflow-wrap:anywhere;white-space:pre-wrap;}
+#pairQR {width:min(220px,78%);background:white;border-radius:14px;overflow:hidden;line-height:0;margin:17px auto 4px;}
+#pairQR svg {width:100%;height:auto;display:block;}
+.cloudShare .syncActions {justify-content:center;}
+@media(max-width:1200px) {
+  #cloudTop span {display:none;}
+  .links #cloudTop {width:27px;padding:0;flex:none;}
+}
+@media(max-width:520px) {
+  #cloudView .syncIntro,#cloudView .syncFiles {padding:13px;}
+  #cloudView .syncActions button {padding:0 11px;flex-grow:1;}
+  .cloudStats b {font-size:16px;}
+  .pairChoice button {padding:10px 12px;gap:10px;}
+  .pairOutput {font-size:15px;padding:8px;letter-spacing:0;height:64px;line-height:1.55;}
+  #dialogBody #cloudView p {font-size:14px;}
+  .cloudStats div {font-size:12px;}
+  #pairQR {width:180px;}
+}
+@media(max-width:379px) {
+  .links #cloudTop {display:none;}
 }</style>
 </head>
 <body>
@@ -3761,7 +3857,7 @@ h2 {
 <main id="main" tabindex="-1">
  <header>
   <div class="headline"><button class="mobile plain" data-do="menu" aria-label="实验目录" data-icon="menu"></button><span id="badge"></span><h1 id="title"></h1></div>
-  <div class="links"><button class="plain offline" data-do="sync" title="实验在本地模拟，点击查看离线使用和同步设置" aria-label="离线使用与自动同步"><i></i>离线模拟</button><span class="divider"></span><button class="plain" data-do="terms" data-icon="book">术语表</button><button class="plain" data-do="guide" data-icon="help">使用指南</button><button class="plain themeButton" data-do="theme" aria-label="切换明暗"></button></div>
+  <div class="links"><button class="plain offline" data-do="sync" title="实验在本地模拟，点击查看离线使用和同步设置" aria-label="离线使用与自动同步"><i></i>离线模拟</button><span class="divider"></span><button class="plain" data-do="terms" data-icon="book">术语表</button><button class="plain" data-do="guide" data-icon="help">使用指南</button><button id="cloudTop" class="plain" data-do="cloud" data-icon="cloud" title="手机与电脑云同步" aria-label="云同步"><span>云同步</span></button><button class="plain themeButton" data-do="theme" aria-label="切换明暗"></button></div>
  </header>
  <p id="subtitle"></p>
  <section id="mission" hidden></section>
@@ -3798,6 +3894,2327 @@ h2 {
 <div id="toast" role="status" hidden></div>
 <script>
 'use strict';
+/* qrcode-generator 2.0.4
+MIT License
+
+Copyright (c) 2009 Kazuhiko Arase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+
 // src/graphics.js
 const icons = {
   globe:
@@ -7570,7 +9987,7 @@ function notebook() {
   noteStatus();
 }
 function noteStatus() {
-  $('noteStatus').textContent = canSave ? (pairing ? '已保存 · ' + progressSync.label() : '保存在当前浏览器') : '仅临时保存，请导出备份';
+  $('noteStatus').textContent = canSave ? cloudInfo ? "本机已保存 · 云端" + cloudSync.label() : (pairing ? '已保存 · ' + progressSync.label() : '保存在当前浏览器') : '仅临时保存，请导出备份';
   $('noteLength').textContent = saved.notes[lab].length + ' / 2000';
 }
 function notesAll() {
@@ -7773,6 +10190,7 @@ let saved = blank(),
   canSave = true,
   unreadable = false,
   pairing = null,
+  cloudInfo = null,
   localRaw = null;
 try {
   localRaw = localStorage.getItem(key);
@@ -7783,6 +10201,7 @@ try {
     if (restored) {
       saved = restored;
       pairing = readPair(data.pairing);
+      cloudInfo = readCloud(data.cloudInfo);
     } else unreadable = true;
   }
 } catch (error) {
@@ -7809,6 +10228,7 @@ function readLocalChanges() {
     if (!incoming) throw Error();
     saved = rebaseEdits(localCopy, saved, incoming);
     pairing = readPair(data.pairing);
+    cloudInfo = readCloud(data.cloudInfo);
     localCopy = incoming;
     localRaw = raw;
     return true;
@@ -7824,7 +10244,11 @@ function persistLocal() {
     return false;
   }
   try {
-    const raw = JSON.stringify(pairing ? { ...saved, pairing } : saved);
+    const raw = JSON.stringify({
+      ...saved,
+      pairing: pairing || undefined,
+      cloudInfo: cloudInfo || undefined,
+    });
     if (raw !== localRaw) localStorage.setItem(key, raw);
     localRaw = raw;
     localCopy = decodeSave(saved);
@@ -7836,7 +10260,42 @@ function persistLocal() {
 }
 function save() {
   if (readLocalChanges()) progressSync.refresh();
-  if (persistLocal()) progressSync.changed();
+  if (persistLocal()) {
+    progressSync.changed();
+    cloudSync.changed();
+  }
+}
+
+// Keep revision and merge base atomic with the local learning record. No pairing code in backups.
+function readCloud(value) {
+  const p = readPair(value);
+  if (
+    !p ||
+    !Number.isSafeInteger(value.rev) ||
+    value.rev < 0 ||
+    !Number.isSafeInteger(value.time) ||
+    value.time < 0 ||
+    value.time > 8640000000000000 ||
+    !Array.isArray(value.conflicts) ||
+    value.conflicts.length > N
+  )
+    return null;
+  const conflicts = [];
+  for (const row of value.conflicts) {
+    if (
+      !row ||
+      !Number.isInteger(row.i) ||
+      row.i < 0 ||
+      row.i >= N ||
+      typeof row.local !== 'string' ||
+      row.local.length > 2000 ||
+      typeof row.other !== 'string' ||
+      row.other.length > 2000
+    )
+      return null;
+    conflicts.push({ i: row.i, local: row.local, other: row.other });
+  }
+  return { ...p, rev: value.rev, time: value.time, conflicts };
 }
 
 // Sync includes course data only. Theme, animation and speed stay local.
@@ -8000,10 +10459,12 @@ const progressSync = (() => {
     if ($('syncBar')) $('syncBar').textContent = label();
     if ($('noteStatus') && $('modal').open) noteStatus();
     if ($('syncView') && $('modal').open) renderSyncView();
+    if (cloudInfo) cloudView.status();
   }
 
   function refresh() {
     if (activeID !== (pairing?.id || null)) restore();
+    cloudSync.observe();
     nav();
     appearance();
     $('speed').value = saved.speed;
@@ -8150,6 +10611,7 @@ const progressSync = (() => {
         );
       }
       if (edited) again = true;
+      if (different) cloudSync.changed();
       if (received || picking) {
         if (untouched && saved.last !== lab && !$('modal').open) openLab(saved.last);
         refresh();
@@ -8206,6 +10668,7 @@ const progressSync = (() => {
     saved.notes[index] = value;
     conflicts = conflicts.filter((c) => c !== conflict);
     persistLocal();
+    cloudSync.changed();
     state = 'pending';
     update();
     schedule(0);
@@ -8346,7 +10809,7 @@ const progressSync = (() => {
         <div class="syncActions">${action('local', '保留本页')}${action('file', '使用文件')}${local && other && local.length + other.length + 2 <= 2000 ? action('both', '合并两份') : ''}</div></section>`;
       })
       .join('');
-    const html = `<div class="syncIntro">
+    const html = `<button class="syncBar cloudBar" data-do="cloud">${ico("cloud",19)}<b>手机与电脑云同步</b>${ico("right",16)}</button><div class="syncIntro">
       <div class="syncTitle">${ico('globe', 20)}<h3>同一网址，在线离线接着学</h3></div>
       ${
         web
@@ -8389,6 +10852,858 @@ const progressSync = (() => {
     else if (button.dataset.noteChoice) resolveNote(+button.dataset.idx, button.dataset.noteChoice);
   });
   return { start, open, changed, refresh, label };
+})();
+
+// src/cloud-crypto.js
+// Web Crypto only. Derive independent encryption and server-access material from a random code.
+const cloudCrypto = (() => {
+  const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  const bytes = (text) => new TextEncoder().encode(text);
+  const label = 'NetLab.zh.cloud.v1';
+  function encode(buf) {
+    let s = '';
+    for (let i = 0; i < buf.length; i += 8192)
+      s += String.fromCharCode(...buf.subarray(i, i + 8192));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decode(s) {
+    if (typeof s !== 'string' || !/^[\w-]{40,210000}$/.test(s)) throw Error('invalid');
+    const raw = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  }
+  function generate() {
+    const values = crypto.getRandomValues(new Uint8Array(32));
+    return Array.from(values, (v) => alphabet[v & 31]).join('');
+  }
+  function normalize(text) {
+    const value = String(text)
+      .trim()
+      .toUpperCase()
+      .replace(/^NL[-\s]/, '')
+      .replace(/[-\s]+/g, '')
+      .replace(/O/g, '0')
+      .replace(/[IL]/g, '1');
+    if (value.length !== 32 || !Array.from(value).every((c) => alphabet.includes(c)))
+      throw Error('code');
+    return value;
+  }
+  async function derive(text) {
+    const key = await crypto.subtle.importKey('raw', bytes(normalize(text)), 'HKDF', false, [
+      'deriveKey',
+      'deriveBits',
+    ]);
+    const params = (purpose) => ({
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: bytes(label),
+      info: bytes(purpose),
+    });
+    const auth = await crypto.subtle.deriveBits(params('access'), key, 256);
+    const aes = await crypto.subtle.deriveKey(
+      params('snapshot'),
+      key,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt'],
+    );
+    return { aes, auth: encode(new Uint8Array(auth)) };
+  }
+  const options = (iv, rev) => ({
+    name: 'AES-GCM',
+    iv,
+    tagLength: 128,
+    additionalData: bytes(label + ':' + rev),
+  });
+  async function encrypt(aes, progress, rev) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const plain = bytes(JSON.stringify({ format: label, progress: learning(progress) }));
+    const data = new Uint8Array(await crypto.subtle.encrypt(options(iv, rev), aes, plain));
+    const result = new Uint8Array(iv.length + data.length);
+    result.set(iv);
+    result.set(data, iv.length);
+    const cipher = encode(result);
+    if (cipher.length > 210000) throw Error('size');
+    return cipher;
+  }
+  async function decrypt(aes, cipher, rev) {
+    try {
+      const raw = decode(cipher);
+      const plain = await crypto.subtle.decrypt(
+        options(raw.subarray(0, 12), rev),
+        aes,
+        raw.subarray(12),
+      );
+      const obj = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plain));
+      const data = obj.format === label && decodeLearning(obj.progress);
+      if (!data) throw Error();
+      return data;
+    } catch {
+      throw Error('invalid');
+    }
+  }
+  return { generate, normalize, derive, encrypt, decrypt };
+})();
+
+// src/cloud.js
+// Cloud sync is opt-in. Keep its credential in IndexedDB, separate from the shared file and exports.
+const cloudSync = (() => {
+  const endpoint = 'https://netlab-zh-sync.immensetrout16.chatgpt.site/api/v1/sync';
+  const available = !!(
+    window.isSecureContext &&
+    window.crypto?.subtle &&
+    window.crypto?.randomUUID
+  );
+  let current = null,
+    keys = null,
+    running = false,
+    queued = false,
+    retry = 0,
+    timer,
+    busyLink = false;
+  let started = false,
+    untouched = true,
+    issue = '',
+    status = 'off',
+    checked = 0;
+  const linkKey = (id) => 'netlab.cloud.v1.' + id;
+  const dirty = () =>
+    cloudInfo && (cloudInfo.rev === 0 || !identical(learning(saved), cloudInfo.base));
+  const online = () => navigator.onLine !== false;
+  const active = (id) => canSave && id === cloudInfo?.id;
+  const now = () => cloudInfo?.conflicts.length || 0;
+  function describe(error) {
+    const reason = typeof error === 'string' ? error : error?.message;
+    return (
+      {
+        code: '配对码应有 32 位字母或数字，可保留分隔符。请核对后重试。',
+        invalid: '无法验证云端记录。已暂停同步并保留本机内容，请核对配对码或备份。',
+        missing: '找不到这个同步空间。请核对配对码，或确认空间是否已删除。',
+        lost: '本机未能读取配对码。请先备份，断开后用原配对码重新连接。',
+        storage: '浏览器无法持久保存。请先导出备份并检查存储权限。',
+        size: '同步数据超出容量。请先导出笔记备份。',
+        race: '另一台设备刚刚更新了记录，请同步后重试。',
+        limit: '服务暂时达到容量或请求上限，请稍后再试。本机记录仍保留。',
+        offline: '当前离线，记录保存在本机。联网后会自动重试。',
+        network: '暂时无法连接云端，本机记录已保留。',
+        changed: '其他标签页已更改配对，请重新打开云同步。',
+      }[reason] || '这次未能同步，记录仍在本机。'
+    );
+  }
+  function label() {
+    if (!cloudInfo) return '手机与电脑';
+    if (!canSave) return '存储异常';
+    if (!online()) return '离线待同步';
+    if (status === 'blocked') return issue === 'missing' ? '空间不存在' : '已暂停';
+    if (status === 'error') return '等待重试';
+    if (now()) return now() + ' 条笔记待确认';
+    if (status === 'busy') return '同步中';
+    if (dirty()) return '待上传';
+    return '已同步';
+  }
+  function notify() {
+    if (started) cloudView.status();
+  }
+  function set(s, err = '') {
+    status = s;
+    issue = err;
+    notify();
+  }
+  function schedule(ms) {
+    clearTimeout(timer);
+    if (!started || !cloudInfo || !online() || !canSave || status === 'blocked' || document.hidden)
+      return;
+    timer = setTimeout(() => run(), ms);
+  }
+  function observe() {
+    if (!started) return;
+    const id = cloudInfo?.id || null;
+    if (current !== id) {
+      keys = null;
+      current = id;
+      checked = 0;
+      retry = 0;
+      clearTimeout(timer);
+      set(id ? 'pending' : 'off');
+      if (id) schedule(0);
+    }
+    notify();
+  }
+  function changed() {
+    if (!started || !cloudInfo) return;
+    if (current !== cloudInfo.id) observe();
+    if (dirty() && status !== 'blocked') {
+      if (!running) set('pending');
+      if (!retry) schedule(900);
+    }
+    notify();
+  }
+  const syncTabs = () => {
+    if (readLocalChanges()) progressSync.refresh();
+  };
+  async function request(auth, op, rev, cipher) {
+    if (!online()) throw Error('offline');
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), 16000);
+    try {
+      let response;
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          credentials: 'omit',
+          redirect: 'error',
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: JSON.stringify({ op, auth, rev, cipher }),
+        });
+      } catch {
+        throw Error(online() ? 'network' : 'offline');
+      }
+      if (response.status === 409) throw Error('race');
+      if (response.status === 404) throw Error('missing');
+      if (response.status === 413) throw Error('size');
+      if (response.status === 429) throw Error('limit');
+      if (!response.ok) throw Error('network');
+      if (op === 'delete' && response.status === 204) return;
+      if (!response.headers.get('content-type')?.toLowerCase().includes('application/json'))
+        throw Error('network');
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw Error('network');
+      }
+      if (!Number.isSafeInteger(result?.rev) || result.rev < 1) throw Error('invalid');
+      return result;
+    } finally {
+      clearTimeout(deadline);
+    }
+  }
+  async function readSecret(id) {
+    const s = await handleStore(linkKey(id)).catch(() => null);
+    if (typeof s !== 'string' || !active(id)) throw Error('lost');
+    return cloudCrypto.normalize(s);
+  }
+  async function credentials(id) {
+    if (keys?.id === id) return keys;
+    const material = await cloudCrypto.derive(await readSecret(id));
+    if (!active(id)) throw Error('changed');
+    keys = { ...material, id };
+    return keys;
+  }
+  async function pull(k, rev, base) {
+    const doc = await request(k.auth, 'pull', rev);
+    if (doc.rev < rev) throw Error('invalid');
+    const progress =
+      doc.cipher === undefined && base && doc.rev === rev
+        ? decodeLearning(base)
+        : await cloudCrypto.decrypt(k.aes, doc.cipher, doc.rev);
+    return { rev: doc.rev, progress };
+  }
+
+  // Never write to a room just because its link or code was opened.
+  async function preview(text) {
+    const code = cloudCrypto.normalize(text);
+    const material = await cloudCrypto.derive(code);
+    const doc = await pull(material, 0, null);
+    return { code, ...doc };
+  }
+  async function connect(previewData = null) {
+    if (busyLink || !available) throw Error('storage');
+    syncTabs();
+    if (cloudInfo || !canSave) throw Error(cloudInfo ? 'changed' : 'storage');
+    if (!online()) throw Error('offline');
+    busyLink = true;
+    const code = previewData?.code || cloudCrypto.generate();
+    const id = crypto.randomUUID();
+    try {
+      await handleStore(linkKey(id), code).catch(() => {
+        throw Error('storage');
+      });
+      syncTabs();
+      if (cloudInfo || !canSave) throw Error('changed');
+      let base = decodeLearning(saved),
+        conflicts = [];
+      const previous = saved;
+      if (previewData) {
+        base = decodeLearning(previewData.progress);
+        const initial = joinLearning(null, learning(saved), base);
+        conflicts = initial.conflicts;
+        for (const c of conflicts) base.notes[c.i] = '';
+        saved = { ...saved, ...initial.joined };
+      }
+      // Revision zero is reserved for a locally generated space awaiting its first acknowledgement.
+      cloudInfo = { id, rev: previewData?.rev || 0, base, conflicts, time: 0 };
+      if (!persistLocal()) {
+        cloudInfo = null;
+        saved = previous;
+        throw Error('storage');
+      }
+      progressSync.refresh();
+      if (previewData) progressSync.changed();
+      return id;
+    } catch (error) {
+      if (cloudInfo?.id !== id) await handleStore(linkKey(id), null).catch(() => {});
+      throw error;
+    } finally {
+      busyLink = false;
+    }
+  }
+
+  async function exchange(id) {
+    syncTabs();
+    if (!active(id)) return;
+    const k = await credentials(id);
+    for (let round = 0; round < 4 && active(id); round++) {
+      syncTabs();
+      if (!active(id)) return;
+      const info = cloudInfo;
+      const snapshot = decodeLearning(saved);
+      let merged, rev;
+      try {
+        if (info.rev === 0) {
+          try {
+            const cipher = await cloudCrypto.encrypt(k.aes, snapshot, 1);
+            if (!active(id)) return;
+            const doc = await request(k.auth, 'new', 0, cipher);
+            if (doc.rev !== 1) throw Error('invalid');
+            rev = 1;
+            merged = { joined: snapshot, next: snapshot, conflicts: [] };
+          } catch (e) {
+            if (e.message !== 'race') throw e;
+            // A prior create may have succeeded just before the connection was lost.
+          }
+        }
+        if (!merged) {
+          const remote = await pull(k, info.conflicts.length ? 0 : info.rev, info.base);
+          if (!active(id)) return;
+          if (remote.rev < info.rev) throw Error('invalid');
+          rev = remote.rev;
+          merged = joinLearning(info.base, snapshot, remote.progress);
+          if (!identical(merged.output, remote.progress)) {
+            const cipher = await cloudCrypto.encrypt(k.aes, merged.output, rev + 1);
+            syncTabs();
+            if (!active(id)) return;
+            if (!identical(info, cloudInfo) || !identical(snapshot, learning(saved))) continue;
+            const result = await request(k.auth, 'put', rev, cipher);
+            if (result.rev !== rev + 1) throw Error('invalid');
+            rev = result.rev;
+          }
+        }
+      } catch (error) {
+        if (error.message === 'race') continue;
+        throw error;
+      }
+      syncTabs();
+      if (!active(id)) return;
+      if (!identical(info, cloudInfo)) continue;
+      // Edits made during a request must survive its response, including a second edit of a note.
+      const currentData = learning(saved);
+      const result = rebaseEdits(snapshot, currentData, merged.joined);
+      if (!identical(snapshot, currentData)) queued = true;
+      for (let i = 0; i < N; i++) {
+        if (
+          currentData.notes[i] === snapshot.notes[i] ||
+          merged.joined.notes[i] === snapshot.notes[i] ||
+          currentData.notes[i] === merged.joined.notes[i]
+        )
+          continue;
+        merged.conflicts.push({ i, local: currentData.notes[i], other: merged.joined.notes[i] });
+        merged.next.notes[i] = snapshot.notes[i];
+      }
+      const changedLocal = !identical(currentData, result);
+      checked = Date.now();
+      const same =
+        rev === info.rev &&
+        identical(info.base, merged.next) &&
+        identical(info.conflicts, merged.conflicts);
+      if (!same || changedLocal || !info.time) {
+        saved = { ...saved, ...result };
+        cloudInfo = { id, rev, base: merged.next, conflicts: merged.conflicts, time: checked };
+        if (!persistLocal()) {
+          cloudInfo = info;
+          throw Error('storage');
+        }
+        if (changedLocal) {
+          if (untouched && !$('modal').open && saved.last !== lab) openLab(saved.last);
+          progressSync.refresh();
+          progressSync.changed();
+        }
+      }
+      return;
+    }
+    if (active(id)) throw Error('race');
+  }
+
+  async function run() {
+    if (running) {
+      queued = true;
+      return;
+    }
+    syncTabs();
+    if (!available || !cloudInfo || !canSave || busyLink || !online()) {
+      notify();
+      return;
+    }
+    clearTimeout(timer);
+    running = true;
+    const id = cloudInfo.id;
+    let next = 60000;
+    set('busy');
+    try {
+      if (navigator.locks) await navigator.locks.request('netlab-cloud:' + id, () => exchange(id));
+      else await exchange(id);
+      if (!active(id)) return;
+      retry = 0;
+      set('ok');
+    } catch (error) {
+      if (!active(id)) return;
+      const why = error.message;
+      if (['missing', 'invalid', 'lost', 'size', 'storage', 'code'].includes(why))
+        set('blocked', why);
+      else {
+        retry = Math.min(retry + 1, 7);
+        next =
+          why === 'limit'
+            ? 300000
+            : Math.min(300000, 3000 * 2 ** (retry - 1)) + Math.random() * 700;
+        set('error', why);
+      }
+    } finally {
+      running = false;
+      if (queued) {
+        queued = false;
+        next = 700;
+      }
+      if (active(id)) schedule(next);
+      else observe();
+      notify();
+    }
+  }
+  async function disconnect(remove) {
+    syncTabs();
+    if (!cloudInfo || running || busyLink) throw Error('race');
+    const { id, rev } = cloudInfo;
+    busyLink = true;
+    clearTimeout(timer);
+    try {
+      if (remove) {
+        if (!rev) throw Error('race');
+        const k = await credentials(id);
+        await request(k.auth, 'delete', rev);
+      }
+      syncTabs();
+      if (cloudInfo?.id !== id) return;
+      const previous = cloudInfo;
+      cloudInfo = null;
+      if (!persistLocal()) {
+        cloudInfo = previous;
+        throw Error('storage');
+      }
+      keys = null;
+      progressSync.refresh();
+      await handleStore(linkKey(id), null).catch(() => {});
+    } finally {
+      busyLink = false;
+      if (cloudInfo) schedule(500);
+    }
+  }
+  function resolveNote(index, choice) {
+    syncTabs();
+    const c = cloudInfo?.conflicts.find((item) => item.i === index);
+    if (!c || running || c.local !== saved.notes[index]) {
+      schedule(0);
+      return;
+    }
+    const text =
+      choice === 'local' ? c.local : choice === 'both' ? c.local + '\n\n' + c.other : c.other;
+    if (text.length > 2000) return;
+    cloudInfo.base.notes[index] = c.other;
+    saved.notes[index] = text;
+    cloudInfo.conflicts = cloudInfo.conflicts.filter((x) => x !== c);
+    save();
+    progressSync.refresh();
+    schedule(0);
+  }
+  function start() {
+    started = true;
+    for (const event of ['pointerdown', 'keydown', 'input'])
+      document.addEventListener(
+        event,
+        () => {
+          untouched = false;
+        },
+        { once: true, capture: true },
+      );
+    const wake = () => {
+      if (!document.hidden && cloudInfo) {
+        syncTabs();
+        notify();
+        schedule(150);
+      }
+    };
+    window.addEventListener('online', wake);
+    window.addEventListener('offline', () => {
+      clearTimeout(timer);
+      notify();
+    });
+    window.addEventListener('focus', wake);
+    window.addEventListener('pageshow', wake);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) wake();
+      else {
+        clearTimeout(timer);
+        if (dirty() && !running && online() && status !== 'blocked') run();
+      }
+    });
+    observe();
+    cloudView.start();
+  }
+  return {
+    available,
+    start,
+    observe,
+    changed,
+    preview,
+    connect,
+    disconnect,
+    resolveNote,
+    run,
+    label,
+    describe,
+    code: async () => readSecret(cloudInfo?.id),
+    details: () => ({
+      running,
+      busyLink,
+      issue,
+      status,
+      online: online(),
+      time: checked || cloudInfo?.time || 0,
+    }),
+  };
+})();
+
+// src/cloud-view.js
+// Pairing is always explicit. Secrets are rendered only while showing the pairing view.
+const cloudView = (() => {
+  let stage = 'home',
+    preview = null,
+    session = 0,
+    hideTimer,
+    working = false,
+    previousID = null;
+  const host = 'https://zhangge11.github.io/network-lab-zh/';
+  const active = () => $('modal').open && $('cloudView');
+  const button = (action, text, style = 'outline', disabled = false) =>
+    `<button class="${style}" data-cloud="${action}" ${disabled ? 'disabled' : ''}>${text}</button>`;
+  const actions = (...buttons) => `<div class="syncActions">${buttons.join('')}</div>`;
+  const title = (icon, text) => `<div class="syncTitle">${ico(icon, 20)}<h3>${text}</h3></div>`;
+  const stats = (data) =>
+    `<div class="cloudStats"><div><b>${data.runs.filter((n, i) => n && data.correct[i].every(Boolean)).length} / ${N}</b>完成实验</div><div><b>${data.correct.flat().filter(Boolean).length} / ${Q}</b>答对题目</div><div><b>${data.notes.filter(Boolean).length}</b>篇笔记</div></div>`;
+  const warning =
+    '<p class="cloudWarn">配对码和二维码相当于钥匙。持有人可以读取、修改或删除云端记录。请只在自己的设备上使用，勿公开或发给他人。</p>';
+  const cancel = () => button('home', '返回', 'plain');
+  function clear() {
+    clearTimeout(hideTimer);
+    preview = null;
+    session++;
+    working = false;
+    if ($('cloudView')) $('cloudView').replaceChildren();
+  }
+  function open(input = '') {
+    clear();
+    modal('云同步', '<div id="cloudView"></div>');
+    previousID = cloudInfo?.id || null;
+    change(input && !cloudInfo ? 'join' : 'home');
+    if (input && !cloudInfo) {
+      if (!$('pairCode')) return;
+      $('pairCode').value = input;
+      $('cloudHint').textContent = '已从二维码读取配对码，确认这是你自己的设备后再继续。';
+    } else if (input) hint('本机已连接一个空间。若要更换，请先备份并断开原连接。');
+  }
+  function hint(s) {
+    if (active() && $('cloudHint')) $('cloudHint').textContent = s;
+  }
+  function change(next) {
+    if (!active()) return;
+    clearTimeout(hideTimer);
+    if (next !== 'preview') preview = null;
+    stage = next;
+    render();
+    $('dialogBody').scrollTop = 0;
+  }
+  function home() {
+    if (!cloudSync.available || !canSave)
+      return `<section class="syncIntro">${title('cloud', '暂时无法配对')}<p>请使用允许保存数据的浏览器普通窗口，打开 <a href="${host}" rel="noreferrer noopener" target="_blank">HTTPS 在线版</a>。如果当前记录只在内存中，请先导出备份。</p></section>`;
+    if (!cloudInfo)
+      return `<section class="syncIntro cloudWelcome">
+      ${title('cloud', '手机和电脑，接着上次学')}
+      <p>首次使用时只需配对一次。断网时保存在本机，联网并打开实验室后自动合并进度、错题和笔记。</p>
+      ${stats(saved)}</section>
+      <div class="pairChoice">
+      <button data-cloud="create">${ico('shield', 22)}<span><b>创建加密空间</b><small>第一台设备从这里开始</small></span>${ico('right', 16)}</button>
+      <button data-cloud="join">${ico('arrows', 22)}<span><b>输入配对码</b><small>已有空间，连接另一台设备</small></span>${ico('right', 16)}</button></div>
+      <p class="cloudFoot">云同步默认关闭，无需注册。只用一台设备，也可以选择<button class="inlineLink plain" data-do="sync">本机离线与文件同步</button>。</p>`;
+    const d = cloudSync.details();
+    const info = cloudInfo;
+    const text = !d.online
+      ? '离线期间可以继续学习。重新联网并回到页面后，会自动检查并合并。'
+      : d.issue
+        ? cloudSync.describe(d.issue) + (d.status === 'error' ? ' 稍后自动重试。' : '')
+        : info.conflicts.length
+          ? '两边分别编辑过同一篇笔记。请在下方核对，其他记录仍会同步。'
+          : !info.rev
+            ? '正在创建加密空间，请稍候。'
+            : '进度、错题和笔记随学习自动同步。切回页面或恢复联网时会再次检查。';
+    const showTime = d.time
+      ? new Date(d.time).toLocaleString('zh-CN', {
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        })
+      : '首次同步中';
+    const details = info.conflicts
+      .map(
+        ({ i, local, other }) =>
+          `<section class="syncConflict">${title('note', pad(i + 1) + '　' + esc(labs[i].name))}
+      <b>本机笔记</b><pre class="noteView">${esc(local || '（空白）')}</pre>
+      <b>云端笔记</b><pre class="noteView">${esc(other || '（空白）')}</pre>
+      <p>两边都修改过。请选择要同步的内容，未选择前保留两个版本。</p>
+      ${actions(
+        button('local-' + i, '保留本机', 'outline', d.running),
+        button('other-' + i, '使用云端', 'outline', d.running),
+        local && other && local.length + other.length + 2 <= 2000
+          ? button('both-' + i, '合并两份', 'outline', d.running)
+          : '',
+      )}</section>`,
+      )
+      .join('');
+    return `<section class="syncIntro">
+      <div class="syncTitle">${ico('cloud', 21)}<h3>我的加密空间</h3><strong id="cloudStatus" role="status">${cloudSync.label()}</strong></div>
+      <p>${esc(text)}</p>${stats(saved)}
+      <p class="cloudFoot">${d.time ? '上次同步　' : ''}${showTime}　·　云端版本 ${info.rev}</p></section>
+      ${details}
+      ${actions(
+        button(
+          'show',
+          '配对另一台设备',
+          'primary',
+          !info.rev || d.issue === 'lost' || d.issue === 'missing',
+        ),
+        button('now', '立即同步', 'outline', d.running || !d.online),
+        lab !== saved.last
+          ? `<button class="outline" data-lab="${saved.last}">继续实验 ${pad(saved.last + 1)}</button>`
+          : '',
+      )}
+      <p class="cloudFoot">上次学习　${pad(saved.last + 1)} · ${esc(labs[saved.last].name)}。配对码仅保留在本机，请在更换浏览器或清理数据前妥善保存。</p>
+      <div class="cloudManage">${button('leave', '断开本机', 'plain', d.running)}
+      ${button('remove', '删除云端空间', 'plain danger', d.running || !d.online || !info.rev || d.issue === 'missing' || d.issue === 'lost')}</div>`;
+  }
+  function render() {
+    if (!active()) return;
+    let html = '';
+    switch (stage) {
+      case 'create':
+        html = `<section class="syncIntro">${title('shield', '创建我的加密空间')}<p>即将同步这台设备上的学习记录，包括进度、错题、挑战、排障、上次课程和个人笔记。主题和终端输入不会上传。</p>${stats(saved)}</section>
+      <p>浏览器会生成私密配对码，并在本机加密数据。同步服务托管在 ChatGPT Sites，数据库保存密文、空间标识摘要、版本和时间。若丢失配对码并清除所有设备数据，将无法找回云端内容。</p>${warning}
+      ${actions(button('new', '创建并同步', 'primary'), cancel())}`;
+        break;
+      case 'join':
+        html = `<section class="syncIntro">${title('arrows', '连接已有空间')}<p>在第一台设备打开“云同步 → 配对另一台设备”。可以用手机相机扫码，也可以在这里输入配对码。</p></section>
+       <label for="pairCode" class="pairLabel">私密配对码</label>
+       <input type="password" id="pairCode" class="pairInput" maxlength="64" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="cloudHint" placeholder="输入或粘贴 32 位配对码">
+       <p>下一步会下载密文并在本机显示摘要。确认连接后才会上传本机进度和笔记。</p>
+       ${actions(button('check', '核对空间', 'primary'), cancel())}`;
+        break;
+      case 'preview':
+        html = `<section class="syncIntro">${title('cloud', '云端记录')}${stats(preview.progress)}</section>
+       <section class="syncFiles">${title('file', '本机记录')}${stats(saved)}</section>
+       <p>确认是你自己的空间后再连接。两边已取得的学习成果都会保留。两边不同的非空笔记会请你核对。</p>${warning}
+       ${actions(button('accept', '确认连接并合并', 'primary'), cancel())}`;
+        break;
+      case 'show':
+        html = `<div class="cloudShare">${title('arrows', '在另一台设备上连接')}
+       <p>用手机相机扫描二维码，在常用浏览器打开并确认连接。也可在另一端选择“输入配对码”。</p>
+       <div id="pairQR"></div>
+       <label for="pairSecret" class="pairLabel">我的私密配对码</label>
+       <textarea id="pairSecret" rows="2" class="pairOutput" readonly autocomplete="off" spellcheck="false"></textarea>
+       ${actions(button('copy', '复制配对码', 'primary'), button('home', '隐藏并返回'))}
+       ${warning}<p class="cloudFoot">二维码含私密配对码，浏览器和扫码工具可能保留访问历史。两分钟后本页自动隐藏。</p></div>`;
+        break;
+      case 'leave':
+        html = `<section class="syncIntro">${title('cloud', '断开本机连接')}<p>本机进度和云端空间都会保留，但本机保存的配对码将被移除。下次连接需要再次输入配对码。请先确认已保存它，或另一台设备仍在线。</p></section>
+        ${actions(button('disconnect', '确认断开', 'outline danger'), cancel())}`;
+        break;
+      case 'remove':
+        html = `<section class="syncIntro">${title('cloud', '删除整个云端空间？')}<p>云端记录将被删除，所有设备的配对码会失效。本机和其他设备已保存的副本仍会保留。此操作无法撤销。</p></section>
+        <label class="cloudConsent"><input type="checkbox" id="deleteCheck">我了解其他设备也将停止同步</label>
+        ${actions(button('delete', '确认删除云端空间', 'outline danger', true), cancel())}`;
+        break;
+      default:
+        html = home();
+    }
+    if (stage === 'home')
+      html += `<div class="syncActions"><button class="plain" data-do="progress">${ico('left', 14)}学习记录</button></div>`;
+    $('cloudView').innerHTML = html + '<div id="cloudHint" role="status" aria-live="polite"></div>';
+  }
+  function status() {
+    const label = cloudSync.label();
+    if ($('cloudBar')) $('cloudBar').textContent = label;
+    const top = $('cloudTop');
+    if (top) {
+      top.title = cloudInfo ? '云同步 · ' + label : '手机与电脑云同步';
+      top.classList.toggle('isLinked', !!cloudInfo);
+      top.classList.toggle(
+        'needsHelp',
+        !!cloudInfo && (cloudInfo.conflicts.length > 0 || !!cloudSync.details().issue),
+      );
+    }
+    if (cloudInfo && $('noteStatus') && $('modal').open) noteStatus();
+    if (!active() || working) return;
+    const id = cloudInfo?.id || null;
+    if (previousID !== id) {
+      previousID = id;
+      change('home');
+    } else if (stage === 'home' && cloudInfo) render();
+  }
+  async function show() {
+    const id = cloudInfo?.id;
+    const code = await cloudSync.code();
+    if (!active() || cloudInfo?.id !== id || document.hidden) return;
+    change('show');
+    const grouped = code.match(/.{4}/g).join('-');
+    $('pairSecret').value = grouped;
+    hideTimer = setTimeout(() => {
+      if (stage === 'show') change('home');
+    }, 120000);
+    const qr = qrcode(0, 'M');
+    qr.addData(host + '#pair=' + grouped, 'Byte');
+    qr.make();
+    const svg = qr.createSvgTag({ cellSize: 5, margin: 20, scalable: true });
+    $('pairQR').innerHTML = svg;
+    $('pairQR').setAttribute('aria-label', '包含私密配对码的二维码');
+  }
+  async function action(name) {
+    if (working || !active()) return;
+    const task = ++session;
+    working = true;
+    hint('');
+    const valid = () => task === session && active();
+    try {
+      if (['create', 'home', 'join', 'leave', 'remove'].includes(name)) {
+        change(name);
+        return;
+      }
+      if (name === 'now') {
+        await cloudSync.run();
+        return;
+      }
+      if (name === 'show') {
+        await show();
+        return;
+      }
+      if (name === 'copy') {
+        try {
+          await navigator.clipboard.writeText($('pairSecret').value);
+          hint('已复制，请只在自己的设备上使用。');
+        } catch {
+          if ($('pairSecret')) {
+            $('pairSecret').select();
+            hint('已选中配对码，请手动复制。');
+          }
+        }
+        return;
+      }
+      if (name === 'check') {
+        hint('正在读取并核对版本…');
+        const data = await cloudSync.preview($('pairCode').value);
+        if (valid()) {
+          preview = data;
+          change('preview');
+        }
+        return;
+      }
+      if (name === 'new' || name === 'accept') {
+        const fresh = name === 'new';
+        if (!fresh && !preview) return;
+        hint('正在保存配对信息…');
+        await cloudSync.connect(fresh ? null : preview);
+        if (valid()) {
+          previousID = cloudInfo?.id;
+          change('home');
+        }
+        await cloudSync.run();
+        if (fresh && valid() && cloudInfo?.rev > 0 && !document.hidden) await show();
+        return;
+      }
+      if (name === 'disconnect' || name === 'delete') {
+        if (name === 'delete' && !$('deleteCheck')?.checked) return;
+        hint('正在处理…');
+        await cloudSync.disconnect(name === 'delete');
+        if (valid()) {
+          previousID = null;
+          change('home');
+          hint(
+            name === 'delete' ? '云端空间已删除。本机记录已保留。' : '本机已断开，学习记录仍在。',
+          );
+        }
+        return;
+      }
+      const match = name.match(/^(local|other|both)-(\d+)$/);
+      if (match) cloudSync.resolveNote(Number(match[2]), match[1]);
+    } catch (err) {
+      if (valid())
+        hint(
+          !cloudInfo && err.message === 'offline'
+            ? '首次配对需要联网。本机进度已保留，请联网后继续。'
+            : cloudSync.describe(err),
+        );
+    } finally {
+      if (task === session) {
+        working = false;
+        if (active() && stage === 'home' && cloudInfo) status();
+      }
+    }
+  }
+  function start() {
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-cloud]');
+      if (b && !b.disabled) action(b.dataset.cloud);
+    });
+    document.addEventListener('change', (e) => {
+      if (e.target.id === 'deleteCheck') {
+        const b = document.querySelector('[data-cloud=delete]');
+        if (b) b.disabled = !e.target.checked;
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.target.id === 'pairCode' && e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        action('check');
+      }
+    });
+    $('modal').addEventListener('close', () => {
+      if (!$('modal').open) clear();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && active() && stage === 'show') change('home');
+    });
+    const fromLink = () => {
+      const hash = location.hash;
+      if (hash !== '#cloud' && !hash.startsWith('#pair=')) return;
+      try {
+        history.replaceState(null, '', location.pathname + location.search);
+      } catch {}
+      open(hash.startsWith('#pair=') ? hash.slice(6, 70) : '');
+    };
+    window.addEventListener('hashchange', fromLink);
+    fromLink();
+    status();
+  }
+  return { start, open, status };
 })();
 
 // src/terminal.js
@@ -9035,16 +12350,17 @@ function runCmd(v) {
 function guide() {
   modal(
     '使用指南',
-    `<div class="guide"><div class="strip">网络实验室 2.1　·　12 个实验，36 道练习，11 个排障案例。</div>
+    `<div class="guide"><div class="strip">网络实验室 2.2　·　12 个实验，36 道练习，11 个排障案例。</div>
  <h3>第一次使用</h3><p>从实验 01 开始。先按“开始实验”看完整过程，再用“单步”慢慢观察。点击拓扑图中的设备可以查看它的作用。右上角的放大按钮可进入专注视图。</p>
  <h3>改变条件，比较结果</h3><p>修改参数会回到起点。“重置”保留当前参数，“恢复默认”恢复本实验的初始条件。下方“试一试”会按预设重新设置本轮参数。连续完成两次不同设置的实验，就能比较结果。</p>
  <h3>播放与回看</h3><p>拖动时间轴或点击步骤可直接定位。焦点在空白处时，空格键播放或暂停，左右方向键回看或前进，Esc 退出放大视图。动画按便于观察的节奏播放，图上的毫秒数是累计模拟时间。</p>
  <h3>怎样动手挑战？</h3><p>每个实验底部都有一道选做挑战。点击“开始挑战”会载入起始条件，请按要求调整参数并运行到结尾。卡住时可以看提示。实验 06 需要两次访问，实验 07 需要在模拟终端操作。切换实验会结束当前挑战，已经通过的挑战会保留。</p>
  <h3>怎样完成一个实验？</h3><p>把流程看到最后一步（包括故障结尾），再答对 3 道随堂练习。顺序不限。学习记录自动保存在当前浏览器，可以导出 JSON 备份。移动 HTML 文件、使用隐私窗口或清理浏览器数据后，记录可能不可用。</p>
  <h3>怎样在线、离线接着学？</h3><p>首次联网打开网页版，等“学习记录”里显示“断网可用”后收藏网址。断网时用同一浏览器打开书签即可继续。如果也常双击单文件版，请在两端连接同一个同步文件，自动合并进度、错题和笔记。</p><button class="outline" data-do="sync">设置自动同步</button>
+ <h3>手机和电脑怎么同步？</h3><p>在第一台设备打开“云同步”，创建加密空间。另一台设备扫码或输入配对码，核对后确认合并。断网时先保存在本机，联网并打开实验室后自动补传。两端都改过同一篇笔记时，在云同步里对照选用。配对码可读写和删除云端记录，请妥善保管。</p><button class="outline" data-do="cloud">打开云同步</button>
  <h3>排查、复习与记录</h3><p>左侧切换“基础”和“进阶”可查看全部课程。“排障训练”可以从线索判断原因并复现故障。“错题与自测”可以重练未掌握的题，独立自测不改变课程成绩。点击“实验步骤”右侧的“明细”搜索事件，或从“笔记与报告”导出 Markdown。笔记随进度一起备份。</p>
  <button id="motionSwitch" aria-pressed="${saved.reduced}" class="outline" data-do="motion">${saved.reduced ? '已减少动态效果' : '减少动态效果'}</button>
- <h3>安全与范围</h3><p>实验中的网络、文件、证书和命令均为模拟。网页版会下载离线页面。选择同步文件后，浏览器只读写你授权的学习记录文件。不会连接输入的域名或服务器，不执行系统命令，不更改网络设置。示例 IP 使用私网或文档地址。实际操作仅限自己的设备或明确获授权的环境。</p>
+ <h3>安全与范围</h3><p>实验中的网络、文件、证书和命令均为模拟。网页版会下载离线页面。仅在主动配对后，云同步才会传递加密的学习记录。选择同步文件后，浏览器只读写你授权的学习记录文件。不会连接输入的域名或服务器，不执行系统命令，不更改网络设置。示例 IP 使用私网或文档地址。实际操作仅限自己的设备或明确获授权的环境。</p>
  <h3>拓展阅读</h3><p>可按名称查阅 MDN《浏览器的工作原理》、RFC 1034（DNS）、3022（NAT）、9293（TCP）、768（UDP）、9110（HTTP）、8446（TLS 1.3）、6349（吞吐量）、WireGuard 概念介绍及 OpenBSD ssh(1) 手册。进阶部分可查 RFC 2131、826、4861、5952、8305、8200、1191、1812 和 792。阅读本实验无需联网。</p></div>`,
   );
 }
@@ -9069,9 +12385,9 @@ function progress() {
   modal(
     '学习记录',
     `<div class="summary"><div><b>${labs.filter((_, i) => done(i)).length} / ${N}</b>完成实验</div><div><b>${saved.correct.flat().filter(Boolean).length} / ${Q}</b>答对题目</div><div><b>${saved.runs.filter(Boolean).length} / ${N}</b>已看完流程</div><div><b>${saved.tasks.filter(Boolean).length} / ${N}</b>通过挑战</div></div>
- <p class="extraScore">排障训练　${saved.drills.filter(Boolean).length} / ${drills.length}　　待复习　${questionIds(true).length} 题</p><button class="syncBar" data-do="sync">${ico('arrows',18)}<b>自动同步</b><span id="syncBar">${progressSync.label()}</span>${ico('right',16)}</button><div class="records">${labs.map((l, i) => `<button data-lab="${i}">${ico(done(i) ? 'done' : l.icon, 18)}<b>${l.name}${saved.tasks[i] ? '<em title="已通过挑战">' + ico('target', 14) + '</em>' : ''}</b><span>${saved.runs[i] ? '已看完' : '未看完'} · ${countCorrect(i)}/3 题</span>${ico('right', 16)}</button>`).join('')}</div>
- <p>${canSave ? '记录保存在当前浏览器。清理浏览器数据前请先备份。' : '当前浏览器未允许持久保存，关闭页面前请导出记录。'}备份含进度、错题、笔记和偏好，不含终端输入。${pairing?'请先断开自动同步，再导入或清空本页记录。':''}</p>
- <div class="recordButtons"><button class="outline" data-do="export">${ico('downfile', 16)}导出记录</button><button class="outline" data-do="import" ${pairing?"disabled":""}>${ico('upfile', 16)}导入记录</button><button class="plain danger" data-do="clear" ${pairing?"disabled":""}>清空记录</button><input type="file" hidden accept="application/json,.json" id="importFile"></div><div id="confirm" role="status"></div>`,
+ <p class="extraScore">排障训练　${saved.drills.filter(Boolean).length} / ${drills.length}　　待复习　${questionIds(true).length} 题</p><button class="syncBar cloudBar" data-do="cloud">${ico('cloud',19)}<b>云同步</b><span id="cloudBar">${cloudSync.label()}</span>${ico('right',16)}</button><button class="syncBar" data-do="sync">${ico('arrows',18)}<b>自动同步</b><span id="syncBar">${progressSync.label()}</span>${ico('right',16)}</button><div class="records">${labs.map((l, i) => `<button data-lab="${i}">${ico(done(i) ? 'done' : l.icon, 18)}<b>${l.name}${saved.tasks[i] ? '<em title="已通过挑战">' + ico('target', 14) + '</em>' : ''}</b><span>${saved.runs[i] ? '已看完' : '未看完'} · ${countCorrect(i)}/3 题</span>${ico('right', 16)}</button>`).join('')}</div>
+ <p>${canSave ? '记录保存在当前浏览器。清理浏览器数据前请先备份。' : '当前浏览器未允许持久保存，关闭页面前请导出记录。'}备份含进度、错题、笔记和偏好，不含终端输入。${pairing||cloudInfo?'请先断开文件同步和云同步，再导入或清空本页记录。':''}</p>
+ <div class="recordButtons"><button class="outline" data-do="export">${ico('downfile', 16)}导出记录</button><button class="outline" data-do="import" ${pairing||cloudInfo?"disabled":""}>${ico('upfile', 16)}导入记录</button><button class="plain danger" data-do="clear" ${pairing||cloudInfo?"disabled":""}>清空记录</button><input type="file" hidden accept="application/json,.json" id="importFile"></div><div id="confirm" role="status"></div>`,
   );
 }
 let pending;
@@ -9273,6 +12589,7 @@ document.addEventListener('click', (e) => {
     menu: () => document.body.classList.toggle('menu-open'),
     close: () => $('modal').close(),
     sync: progressSync.open,
+    cloud: () => cloudView.open(),
     export: exportProgress,
     import: () => $('importFile').click(),
     clear: () => {
@@ -9281,7 +12598,7 @@ document.addEventListener('click', (e) => {
         '<p>清空后会丢失进度、答题记录、错题及所有笔记。此操作无法撤销。</p><button class="outline danger" data-do="replace">确认清空</button> <button class="plain" data-do="progress">取消</button>';
     },
     replace: () => {
-      if (pending && !pairing) {
+      if (pending && !pairing && !cloudInfo) {
         unreadable = false;
         saved = pending;
         pending = null;
@@ -9387,6 +12704,7 @@ document.querySelectorAll('[data-icon]').forEach((el) => {
 });
 openLab(lab);
 progressSync.start();
+cloudSync.start();
 new ResizeObserver(() => layout()).observe($('scene'));
 if (!canSave)
   toast(

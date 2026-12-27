@@ -1,0 +1,11 @@
+name = "network-lab-zh-sync"
+main = "worker.mjs"
+compatibility_date = "2026-05-15"
+
+[vars]
+APP_ORIGIN = "https://your-name.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "network-lab-sync"
+database_id = "replace-with-your-new-database-id"

@@ -345,7 +345,7 @@ function notebook() {
   noteStatus();
 }
 function noteStatus() {
-  $('noteStatus').textContent = canSave ? (pairing ? '已保存 · ' + progressSync.label() : '保存在当前浏览器') : '仅临时保存，请导出备份';
+  $('noteStatus').textContent = canSave ? cloudInfo ? "本机已保存 · 云端" + cloudSync.label() : (pairing ? '已保存 · ' + progressSync.label() : '保存在当前浏览器') : '仅临时保存，请导出备份';
   $('noteLength').textContent = saved.notes[lab].length + ' / 2000';
 }
 function notesAll() {
