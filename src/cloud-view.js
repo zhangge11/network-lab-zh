@@ -6,7 +6,8 @@ const cloudView = (() => {
     hideTimer,
     working = false,
     previousID = null;
-  const host = 'https://zhangge11.github.io/network-lab-zh/';
+  const host = netlabConfig.appHost;
+  const service = new URL(netlabConfig.syncEndpoint).host;
   const active = () => $('modal').open && $('cloudView');
   const button = (action, text, style = 'outline', disabled = false) =>
     `<button class="${style}" data-cloud="${action}" ${disabled ? 'disabled' : ''}>${text}</button>`;
@@ -121,13 +122,15 @@ const cloudView = (() => {
     switch (stage) {
       case 'create':
         html = `<section class="syncIntro">${title('shield', '创建我的加密空间')}<p>即将同步这台设备上的学习记录，包括进度、错题、挑战、排障、上次课程和个人笔记。主题和终端输入不会上传。</p>${stats(saved)}</section>
-      <p>浏览器会生成私密配对码，并在本机加密数据。同步服务托管在 ChatGPT Sites，数据库保存密文、空间标识摘要、版本和时间。若丢失配对码并清除所有设备数据，将无法找回云端内容。</p>${warning}
+      <p>浏览器会生成私密配对码，在本机加密后同步到 <bdi>${esc(service)}</bdi>。服务端保存密文、空间标识摘要、版本和时间。</p>
+      <p>容量满时，超过 180 天未同步的空间可能被回收。请定期导出本机备份。若配对码和设备数据都丢失，将无法找回云端内容。</p>${warning}
       ${actions(button('new', '创建并同步', 'primary'), cancel())}`;
         break;
       case 'join':
         html = `<section class="syncIntro">${title('arrows', '连接已有空间')}<p>在第一台设备打开“云同步 → 配对另一台设备”。可以用手机相机扫码，也可以在这里输入配对码。</p></section>
-       <label for="pairCode" class="pairLabel">私密配对码</label>
-       <input type="password" id="pairCode" class="pairInput" maxlength="64" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="cloudHint" placeholder="输入或粘贴 32 位配对码">
+       <div class="pairFieldHead"><label for="pairCode" class="pairLabel">私密配对码</label>
+       <button type="button" class="plain" id="togglePairCode" data-cloud="toggle-code" aria-controls="pairCode" aria-pressed="false">显示配对码</button></div>
+       <input type="password" id="pairCode" class="pairInput" maxlength="${Math.max(160, host.length + 45)}" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" aria-describedby="cloudHint" placeholder="粘贴 32 位配对码或完整链接">
        <p>下一步会下载密文并在本机显示摘要。确认连接后才会上传本机进度和笔记。</p>
        ${actions(button('check', '核对空间', 'primary'), cancel())}`;
         break;
@@ -162,8 +165,17 @@ const cloudView = (() => {
       html += `<div class="syncActions"><button class="plain" data-do="progress">${ico('left', 14)}学习记录</button></div>`;
     $('cloudView').innerHTML = html + '<div id="cloudHint" role="status" aria-live="polite"></div>';
   }
+  function showInput(visible) {
+    const input = $('pairCode'),
+      toggle = $('togglePairCode');
+    if (!input || !toggle) return;
+    input.type = visible ? 'text' : 'password';
+    toggle.setAttribute('aria-pressed', String(visible));
+    toggle.textContent = visible ? '隐藏配对码' : '显示配对码';
+  }
   function status() {
     const label = cloudSync.label();
+    updateSyncHint();
     if ($('cloudBar')) $('cloudBar').textContent = label;
     const top = $('cloudTop');
     if (top) {
@@ -284,7 +296,9 @@ const cloudView = (() => {
   function start() {
     document.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-cloud]');
-      if (b && !b.disabled) action(b.dataset.cloud);
+      if (!b || b.disabled) return;
+      if (b.dataset.cloud === 'toggle-code') showInput($('pairCode').type === 'password');
+      else action(b.dataset.cloud);
     });
     document.addEventListener('change', (e) => {
       if (e.target.id === 'deleteCheck') {
@@ -303,6 +317,7 @@ const cloudView = (() => {
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && active() && stage === 'show') change('home');
+      if (document.hidden && active() && stage === 'join') showInput(false);
     });
     const fromLink = () => {
       const hash = location.hash;
@@ -310,7 +325,13 @@ const cloudView = (() => {
       try {
         history.replaceState(null, '', location.pathname + location.search);
       } catch {}
-      open(hash.startsWith('#pair=') ? hash.slice(6, 70) : '');
+      let code = hash.startsWith('#pair=') ? hash.slice(6, 166) : '';
+      try {
+        code = decodeURIComponent(code);
+      } catch {
+        // Let the input validation explain malformed links without logging their contents.
+      }
+      open(code);
     };
     window.addEventListener('hashchange', fromLink);
     fromLink();

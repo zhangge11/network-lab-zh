@@ -1,6 +1,6 @@
 // Cloud sync is opt-in. Keep its credential in IndexedDB, separate from the shared file and exports.
 const cloudSync = (() => {
-  const endpoint = 'https://netlab-zh-sync.immensetrout16.chatgpt.site/api/v1/sync';
+  const endpoint = netlabConfig.syncEndpoint;
   const available = !!(
     window.isSecureContext &&
     window.crypto?.subtle &&
@@ -30,7 +30,7 @@ const cloudSync = (() => {
       {
         code: '配对码应有 32 位字母或数字，可保留分隔符。请核对后重试。',
         invalid: '无法验证云端记录。已暂停同步并保留本机内容，请核对配对码或备份。',
-        missing: '找不到这个同步空间。请核对配对码，或确认空间是否已删除。',
+        missing: '找不到这个同步空间。请核对配对码，空间也可能已删除或因长期闲置被回收。本机记录仍保留。',
         lost: '本机未能读取配对码。请先备份，断开后用原配对码重新连接。',
         storage: '浏览器无法持久保存。请先导出备份并检查存储权限。',
         size: '同步数据超出容量。请先导出笔记备份。',

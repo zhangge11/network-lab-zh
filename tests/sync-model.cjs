@@ -8,10 +8,10 @@ const api = vm.runInNewContext(
   src('state') +
     '\n' +
     src('sync').split('const progressSync =')[0] +
-    '\n;({learning,blank,decodeSave,decodeLearning,joinLearning,rebaseEdits,readPair,syncFormat,syncDocument,exchangeFile})',
+    '\n;({learning,blank,decodeSave,decodeLearning,joinLearning,rebaseEdits,readPair,syncFormat,syncPayload,syncDocument,exchangeFile})',
   {
     labs: Array.from({ length: 12 }, () => ({ quiz: [1, 2, 3] })),
-    drills: new Array(11),
+    drills: new Array(12),
     crypto: { randomUUID },
     localStorage: { getItem: () => null },
   },
@@ -82,6 +82,39 @@ assert.equal(rebased.tasks[0], true);
 assert.equal(api.readPair({ id: 'wrong', base }), null);
 const id = randomUUID();
 const encode = (progress) => JSON.stringify({ id, format: syncFormat, progress });
+// Storage IDs 0..10 keep their old meanings. Only the new TCP case starts unsolved.
+const oldFlags = Array.from({ length: 11 }, (_, i) => i % 2 === 0);
+const legacy = { ...blank(), drills: oldFlags, last: 6, dark: true };
+legacy.notes[6] = '升级前的 SSH 笔记';
+for (const upgraded of [
+  api.decodeSave(legacy),
+  decodeLearning(learning(legacy)),
+  api.readPair({ id, base: learning(legacy) }).base,
+  api.syncDocument(encode(learning(legacy))).progress,
+]) {
+  assert.deepEqual([...upgraded.drills], [...oldFlags, false]);
+  assert.equal(upgraded.notes[6], legacy.notes[6]);
+  assert.equal(upgraded.last, 6);
+}
+assert.equal(legacy.drills.length, 11);
+const tcp = empty();
+tcp.drills[11] = true;
+const migrated = api.syncDocument(encode(learning(legacy))).progress;
+assert.deepEqual([...joinLearning(null, tcp, migrated).joined.drills], [...oldFlags, true]);
+const payload = api.syncPayload(tcp);
+assert.equal(payload.drills.length, 11, 'v2.2.0 expects eleven flags on the wire');
+assert.deepEqual([...payload.extraDrills], [true]);
+assert.equal(api.syncDocument(encode(payload)).progress.drills[11], true);
+assert.equal(tcp.drills.length, 12);
+assert.ok(!Object.hasOwn(api.syncPayload(migrated), 'extraDrills'));
+assert.equal(decodeLearning({ ...payload, extraDrills: ['yes'] }), null);
+assert.equal(decodeLearning({ ...payload, extraDrills: [true, false] }), null);
+assert.equal(decodeLearning({ ...tcp, extraDrills: [true] }), null);
+assert.deepEqual([...joinLearning(null, learning(legacy), tcp).joined.drills], [...oldFlags, true]);
+assert.deepEqual([...joinLearning(null, tcp, learning(legacy)).joined.drills], [...oldFlags, true]);
+for (const bad of [null, oldFlags.slice(0, 10), [...oldFlags, 1], [...oldFlags, false, true]]) {
+  assert.equal(api.decodeSave({ ...legacy, drills: bad }), null);
+}
 for (const x of [
   '',
   '{}',

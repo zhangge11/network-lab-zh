@@ -1,178 +1,69 @@
 // Evidence from fixed, fictitious machines. Decisions only update the local model.
-const drills = [
-  {
-    title: '网址打不开，地址能用',
-    lab: 0,
-    scenario: '同一台模拟电脑中，访问域名失败，按已知 IP 连接同一测试服务时 TCP 可以建立。',
-    evidence: [
-      ['本机配置', '地址和网关均正常，另一网站可用。'],
-      ['解析日志', 'study.example  →  NXDOMAIN'],
-      ['网站日志', '按域名访问时没有收到连接请求。'],
-    ],
-    options: ['域名记录或主机名有问题', '带宽不足', '浏览器无法绘制 CSS'],
-    right: 0,
-    why: '域名查询阶段已经返回不存在，因此浏览器还没拿到地址。先核对拼写和负责该区域的 DNS 记录。',
-    preset: { dns: 'bad' },
-  },
-  {
-    title: '能访问室友电脑，打不开外网',
-    lab: 1,
-    scenario: '电脑能访问同一局域网的文件共享，却无法连接任何已知外网地址。',
-    evidence: [
-      ['地址', '192.168.1.10/24'],
-      ['路由表', '仅有 192.168.1.0/24 直连路由，没有其他条目。'],
-      ['目标', '203.0.113.80 不在本机子网中。'],
-    ],
-    options: ['共享文件过大', '缺少默认路由', '证书已过期'],
-    right: 1,
-    why: '本地通信不必经过默认路由。这个模拟目标在外网，当前无匹配路径。',
-    preset: { gateway: 'off' },
-  },
-  {
-    title: '表单提交前出现警告',
-    lab: 3,
-    scenario: '专用学习网站可以连到 TCP 443，但浏览器在提交前中止。',
-    evidence: [
-      ['DNS', 'study.example 已取得地址。'],
-      ['TCP', '三次握手成功。'],
-      ['TLS', '主机名验证失败，证书的名称为 other.example。'],
-    ],
-    options: ['网站正文不够大', '客户端必须改成 UDP', '证书身份与访问目标不一致'],
-    right: 2,
-    why: '先核实网址和证书的有效名称，并让服务端采用正确证书。不能直接跳过身份验证。',
-    preset: { cert: 'wrong' },
-  },
-  {
-    title: '有带宽，视频通话仍卡顿',
-    lab: 4,
-    scenario: '标称带宽没有改变。其他设备开始同时下载后，通话明显变慢。',
-    evidence: [
-      ['基础延迟', '空闲 RTT 40 ms。'],
-      ['队列', '其他流量占 80%，受载 RTT 升为 168 ms。'],
-      ['丢包', '本例丢包率为 0%。'],
-    ],
-    options: ['竞争流量造成排队', '主机指纹变化', 'DNS 缓存命中'],
-    right: 0,
-    why: '链路竞争既挤占容量，也增加了排队时间。试着在相同带宽下减少竞争流量。',
-    preset: { busy: '80' },
-  },
-  {
-    title: '隧道已连接，私网仍不可用',
-    lab: 5,
-    scenario: '你已接入本人的实验 VPN，但访问获授权的练习服务仍然失败。',
-    evidence: [
-      ['隧道', '对端身份确认成功，已获得 10.8.0.2。'],
-      ['路由', '10.8.0.0/24 经过虚拟接口。'],
-      ['网关记录', '目标 10.8.0.9 的服务访问策略未匹配此客户端，拒绝转发。'],
-    ],
-    options: ['更改域名', '向管理员核对服务访问授权', '隧道没有建立'],
-    right: 1,
-    why: '网关已经收到并解封装数据，问题出在服务级授权。隧道接入和访问服务是两项检查。',
-    preset: { access: 'no' },
-  },
-  {
-    title: '熟悉的 SSH 主机变了',
-    lab: 6,
-    scenario: '重连个人 VPS 时，终端提示远程主机身份发生变化。',
-    evidence: [
-      ['传输层', 'TCP 22 已连接。'],
-      ['主机校验', '可信记录 LAB-72A9，本次 LAB-33BF。'],
-      ['用户认证', '还没有进入用户认证。'],
-    ],
-    options: ['直接接受新记录', '发送私钥给对端', '暂停并用可信控制台核对主机身份'],
-    right: 2,
-    why: '重装系统和连接目标改变都可能导致指纹变化。先独立确认主机身份，私钥只在自己手中使用。',
-    preset: { identity: 'changed' },
-  },
-  {
-    title: '接入了 Wi-Fi，仍没有地址',
-    lab: 7,
-    scenario: '无线链路显示已经关联，客户端一直在获取 IPv4 地址。',
-    evidence: [
-      ['链路', '局域网关联正常。'],
-      ['地址配置', '客户端已广播 DHCPDISCOVER，尚无可用租约。'],
-      ['服务状态', '实验路由器没有返回 DHCPOFFER。'],
-    ],
-    options: ['检查 DHCP 分配服务', '修改 HTTPS 证书', '更换网页字体'],
-    right: 0,
-    why: '缺少 DHCP 提议是首个失败环节，后续网页和网关通信暂时还没有条件发生。',
-    preset: { dhcp: 'off' },
-  },
-  {
-    title: '网站提供地址，客户端却无可用路径',
-    lab: 8,
-    scenario: '新站点只提供一种地址，旧网络中的客户端无法连接。',
-    evidence: [
-      ['DNS', '只返回 AAAA 记录 2001:db8:42::80。'],
-      ['协议栈', '客户端只有 IPv4。'],
-      ['网络设施', '这个示例没有地址族转换服务。'],
-    ],
-    options: ['ARP 缓存太久', '缺少相同地址族的可用路径', '端口被占用'],
-    right: 1,
-    why: '只支持 IPv4 的客户端和只有 AAAA 记录的网站入口无法直接建立本例连接。',
-    preset: { records: 'aaaa', stack: '4' },
-  },
-  {
-    title: '多发一个字节就不通',
-    lab: 9,
-    scenario: 'UDP 应用发送 1472 B 正常，1473 B 时收到分片相关的差错。',
-    evidence: [
-      ['出口', 'MTU 1500 B。'],
-      ['封装', 'IPv4 无选项，UDP 头 8 B。'],
-      ['差错', 'DF=1，ICMP Fragmentation Needed。'],
-    ],
-    options: ['默认网关没有地址', 'TLS 证书未更新', '封装后超过 MTU 且禁止分片'],
-    right: 2,
-    why: '1473 + 8 + 20 = 1501 B，超过上限。小幅减少应用单次数据量就能观察到差别。',
-    preset: { payload: '1473', df: 'block' },
-  },
-  {
-    title: '目的主机未收到数据',
-    lab: 10,
-    scenario: '初始 TTL 为 2，路径包含两台需要转发的路由器。',
-    evidence: [
-      ['R1', 'TTL 从 2 降到 1。'],
-      ['R2', '没有继续转发。'],
-      ['返回消息', 'ICMP Time Exceeded。'],
-    ],
-    options: ['TTL 在 R2 耗尽', 'DNS 无记录', '网站端口改变'],
-    right: 0,
-    why: '经过两台转发设备后需要至少剩下 1 个 TTL 单位，因此初始值至少为 3。',
-    preset: { ttl: '2' },
-  },
-  {
-    title: '服务在本机正常，在外部被拒绝',
-    lab: 11,
-    scenario: 'VPS 内部访问练习服务成功，授权电脑从网卡地址访问失败。',
-    evidence: [
-      ['入站策略', '允许这台客户端到达 TCP 443。'],
-      ['服务状态', '应用在运行。'],
-      ['监听表', 'LISTEN 127.0.0.1:443，仅回环。'],
-    ],
-    options: ['DNS 服务器离线', '服务未监听目标网卡地址', '把 SSH 端口设为 443'],
-    right: 1,
-    why: '这个服务绑定了回环接口。先确认它是否应该对外服务，只在明确授权的模拟范围内修改监听条件。',
-    preset: { bind: 'loop' },
-  },
-];
+// Existing slots are part of saved progress. New cases without a slot append in registration order.
+const drills = labs
+  .flatMap((lesson, lab) => lesson.drill ? [{ ...lesson.drill, lab }] : [])
+  .sort((a, b) => (a.slot ?? Infinity) - (b.slot ?? Infinity));
 let exercise = null,
+  reproducing = null,
   review = null;
+// Keep stored IDs stable while showing the cases in lesson order.
+const caseOrder = drills.map((_, i) => i).sort((a, b) => drills[a].lab - drills[b].lab);
 function clinic() {
+  const list = caseOrder.map((i) => {
+    const d = drills[i];
+    return `<button data-clinic="${i}"><span>${saved.drills[i] ? ico('done', 17) : pad(d.lab + 1)}</span><b>${d.title}</b>${ico('right', 16)}</button>`;
+  });
   modal(
     '排障训练',
-    `<div class="strip"><b>${saved.drills.filter(Boolean).length} / ${drills.length} 已解决</b>　先读线索，找出最早失败的环节。</div><div class="caseList">${drills.map((d, i) => `<button data-clinic="${i}"><span>${saved.drills[i] ? ico('done', 17) : pad(i + 1)}</span><b>${d.title}</b>${ico('right', 16)}</button>`).join('')}</div>`,
+    `<div class="strip"><b>${saved.drills.filter(Boolean).length} / ${drills.length} 已解决</b>　先读线索，找出最早失败的环节。</div><div class="caseList">${list.join('')}</div>`,
   );
 }
-function caseView() {
+function caseView(i, resume = null) {
+  const d = drills[i],
+    next = caseOrder[caseOrder.indexOf(i) + 1];
+  exercise = resume || {
+    i, viewed: new Set(), answer: null, order: shuffle(d.options.map((_, k) => k)),
+  };
+  const clues = d.evidence.map(
+    ([title, body], j) => {
+      const open = exercise.viewed.has(j);
+      return `<button data-clue="${j}" aria-expanded="${open}" aria-controls="clue-${j}"><b>${ico(open ? 'check' : 'lens', 15)}${title}</b><span id="clue-${j}" ${open ? '' : 'hidden'}>${body}</span></button>`;
+    },
+  );
+  const choices = exercise.order.map(
+    (k, pos) => `<button class="answer" data-diagnose="${k}" disabled>${'ABC'[pos]}　${d.options[k]}</button>`,
+  );
+  modal(
+    '案例 ' + pad(d.lab + 1) + ' · ' + d.title,
+    `<div class="caseView"><p>${d.scenario}</p><h4>点击查看线索</h4><div class="clues">${clues.join('')}</div><h4>根据现有证据，你会先关注什么？</h4>
+    ${choices.join('')}
+    <p class="feedback" role="status">至少查看一条线索后即可作答。</p>
+    <div class="dialogActions"><button class="plain" data-do="clinic">返回案例</button><button class="outline" data-demo="${i}">在实验中复现</button>${next === undefined ? '' : '<button hidden class="primary" data-clinic="' + next + '">下一题</button>'}</div></div>`,
+  );
+  if (resume) updateCase();
+}
+function updateCase() {
   const { i, viewed, answer } = exercise,
     d = drills[i],
-    ok = answer === d.right;
-  modal(
-    '案例 ' + pad(i + 1) + ' · ' + d.title,
-    `<div class="caseView"><p>${d.scenario}</p><h4>点击查看线索</h4><div class="clues">${d.evidence.map(([title, body], j) => `<button data-clue="${j}" aria-expanded="${viewed.has(j)}"><b>${ico(viewed.has(j) ? 'check' : 'lens', 15)}${title}</b>${viewed.has(j) ? '<span>' + body + '</span>' : ''}</button>`).join('')}</div><h4>根据现有证据，你会先关注什么？</h4>
- ${d.options.map((x, j) => `<button class="answer ${answer === j ? (ok ? 'right' : 'miss') : ''}" data-diagnose="${j}" ${ok || !viewed.size ? 'disabled' : ''}>${'ABC'[j]}　${x}</button>`).join('')}
- <p class="feedback">${ok ? '判断正确。' + d.why : answer !== null ? '再看看最先出现异常的那条线索。' : !viewed.size ? '至少查看一条线索后即可作答。' : ''}</p><div class="dialogActions"><button class="plain" data-do="clinic">返回案例</button><button class="outline" data-demo="${i}">在实验中复现</button>${ok && i + 1 < drills.length ? '<button class="primary" data-clinic="' + (i + 1) + '">下一题</button>' : ''}</div></div>`,
-  );
+    ok = answer === d.right,
+    dialog = $('dialogBody');
+  for (const b of dialog.querySelectorAll('[data-diagnose]')) {
+    const picked = answer === +b.dataset.diagnose;
+    b.classList.toggle('right', picked && ok);
+    b.classList.toggle('miss', picked && !ok);
+    // Native disabling would blur the selected button before the feedback is announced.
+    b.disabled = ok ? !picked : !viewed.size;
+    b.setAttribute('aria-disabled', String(ok || b.disabled));
+  }
+  dialog.querySelector('.feedback').textContent = ok
+    ? '判断正确。' + d.why
+    : !viewed.size
+      ? '至少查看一条线索后即可作答。'
+      : answer !== null
+        ? '再看看最先出现异常的那条线索。'
+        : '可以继续查看线索，也可以尝试判断。';
+  const next = dialog.querySelector('[data-clinic]');
+  if (next) next.hidden = !ok;
 }
 function questionIds(wrong) {
   const ids = [];
@@ -235,13 +126,34 @@ function answerReview(k) {
   reviewView();
 }
 function repro(i) {
+  const context = { exercise, scroll: $('dialogBody').scrollTop };
   $('modal').close();
   const d = drills[i];
   openLab(d.lab);
+  reproducing = context;
+  $('reproBar').innerHTML = `<span>${ico('target', 17)}<b>正在复现排障案例 ${pad(d.lab + 1)} · ${esc(d.title)}</b></span>
+    <button class="plain" data-do="returnCase">返回该案例继续作答 ${ico('right', 15)}</button>
+    <button class="plain" data-do="stopRepro" aria-label="结束案例复现">${ico('x', 16)}</button>`;
+  $('reproBar').hidden = false;
   params = { ...defaults(d.lab), ...d.preset };
   renderSettings();
   rebuild();
   play();
+}
+function returnCase() {
+  if (!reproducing) return;
+  const { exercise: current, scroll } = reproducing;
+  caseView(current.i, current);
+  const dialog = $('dialogBody');
+  dialog.scrollTop = scroll;
+  const focus = dialog.querySelector('.answer.miss, .answer.right') ||
+    dialog.querySelector('[data-diagnose]:enabled') || dialog.querySelector('[data-clue]');
+  focus?.focus({ preventScroll: true });
+}
+function stopRepro() {
+  reproducing = null;
+  $('reproBar').hidden = true;
+  $('reproBar').replaceChildren();
 }
 
 function downloadText(data, name, type) {
@@ -273,7 +185,7 @@ function parametersText(i, p) {
 function reportBody() {
   const l = labs[lab],
     s = curr(),
-    last = idx === model.steps.length;
+    last = atEnd();
   const lines = [
     '# 网络实验室 · ' + pad(lab + 1) + ' ' + l.name,
     '',
@@ -292,19 +204,23 @@ function reportBody() {
     '',
     ...liveReadings().map(([k, v]) => '- ' + k + '　' + v),
   ];
-  if (last && previous) {
+  const extra = l.comparison?.report?.(model, idx);
+  if (extra) lines.push(extra);
+  const ref = comparisonRun();
+  if (last && ref) {
+    const source = lockedBaseline() ? '锁定基线' : '上轮';
     lines.push(
       '',
-      '## 上轮对照',
+      '## ' + source + '对照',
       '',
-      mdLiteral(parametersText(lab, previous.params)),
+      mdLiteral(parametersText(lab, ref.params)),
       '',
-      '上轮' +
-        (previous.fail ? '因故障中止' : '执行完成') +
+      source +
+        (ref.fail ? '因故障中止' : '执行完成') +
         '，累计 ' +
-        previous.time +
+        ref.time +
         ' ms。' +
-        (lab === 4 ? ' 平均速率 ' + previous.total.toFixed(2) + ' Mbps。' : ''),
+        (l.comparison?.summary?.(ref) || ''),
     );
   }
   if (idx)
@@ -329,7 +245,7 @@ function reportBody() {
     '',
     '本课已答对 ' +
       countCorrect(lab) +
-      ' / 3 题。动手挑战' +
+      ' / ' + l.quiz.length + ' 题。动手挑战' +
       (saved.tasks[lab] ? '已通过。' : '尚未完成。'),
   );
   return lines.join('\n');
@@ -389,7 +305,8 @@ function filterTrace(q) {
 }
 function appearance() {
   document.documentElement.classList.toggle('dark', saved.dark);
-  document.documentElement.classList.toggle('reduce', saved.reduced);
+  document.documentElement.classList.toggle('reduce', reducedMotion());
+  if (reducedMotion()) packetAt(1);
   document.querySelectorAll('[data-do="theme"]').forEach((b) => {
     b.innerHTML = ico(saved.dark ? 'sun' : 'moon', 17);
     b.title = saved.dark ? '切换到浅色' : '切换到深色';
@@ -400,6 +317,8 @@ function appearance() {
 const learningActions = {
   practice,
   clinic,
+  returnCase,
+  stopRepro,
   inspect,
   notebook,
   notesAll,
@@ -442,23 +361,26 @@ document.addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.do && Object.hasOwn(learningActions, d.do)) learningActions[d.do]();
-  if (d.clinic !== undefined) {
-    exercise = { i: +d.clinic, viewed: new Set(), answer: null };
-    caseView();
-  }
+  if (d.clinic !== undefined) caseView(+d.clinic);
   if (d.clue !== undefined) {
     const v = exercise.viewed,
-      k = +d.clue;
-    v.has(k) ? v.delete(k) : v.add(k);
-    caseView();
+      k = +d.clue,
+      expanded = !v.has(k);
+    expanded ? v.add(k) : v.delete(k);
+    b.setAttribute('aria-expanded', String(expanded));
+    b.querySelector('b').innerHTML =
+      ico(expanded ? 'check' : 'lens', 15) + drills[exercise.i].evidence[k][0];
+    $('clue-' + k).hidden = !expanded;
+    updateCase();
   }
   if (d.diagnose !== undefined) {
+    if (!exercise.viewed.size || exercise.answer === drills[exercise.i].right) return;
     exercise.answer = +d.diagnose;
     if (exercise.answer === drills[exercise.i].right) {
       saved.drills[exercise.i] = true;
       save();
     }
-    caseView();
+    updateCase();
   }
   if (d.demo !== undefined) repro(+d.demo);
   if (d.log) {

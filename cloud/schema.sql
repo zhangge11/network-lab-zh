@@ -7,3 +7,5 @@ CREATE TABLE `netlab_spaces` (
 );
 --> statement-breakpoint
 CREATE INDEX `netlab_created` ON `netlab_spaces` (`created`);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `netlab_idle` ON `netlab_spaces` (`modified`, `room`);

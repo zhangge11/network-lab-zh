@@ -9,6 +9,11 @@ const entry = (nodes, links, metrics, tip) => {
     ms += cost;
     m.steps.push({ title, body, trace, cost, time: ms, route, ...more });
   };
+  // Read a step boundary from the model. Seeking backwards must undo every later event.
+  m.inspect = (id, index, shell = null) => {
+    const history = m.steps.slice(0, Math.max(0, index));
+    return m.readDevice(id, history, history.at(-1), shell);
+  };
   return m;
 };
 const n = (id, art, x, y, name, sub, intro) => ({ id, art, x, y, name, sub, intro });
@@ -103,6 +108,44 @@ function dnsModel(p) {
   );
   const url = p.scheme.toLowerCase() + '://' + d + '/';
   a.dnsStop = cached && !fail ? 2 : fail ? 4 : 5;
+  a.readDevice = (id, history, step) => {
+    const hit = cached && !fail;
+    const answered = history.length >= a.dnsStop;
+    if (id === 'c') {
+      const valid = hit || (answered && !fail);
+      const elapsed = (step?.time || 0) - (hit || !answered ? 0 : history[a.dnsStop - 1].time);
+      const ttl = (hit ? 180 : 300) - Math.floor(elapsed / 1000);
+      return [
+        ['本机 DNS 缓存 · A 记录', valid ? d + ' → ' + host : '暂无地址记录'],
+        ['剩余 TTL', valid ? ttl + ' s' : '—'],
+        ['查询结果', !answered ? '等待解析' : fail ? 'NXDOMAIN' : hit ? '本机命中' : '已写入缓存'],
+      ];
+    }
+    if (id === 'd') {
+      const phases = ['空闲', '等待查询', '收到查询 · 缓存未命中', '跟随根与顶级域转介',
+        fail ? '已返回 NXDOMAIN' : '已取得权威应答', '已向电脑返回地址'];
+      return [
+        ['查询阶段', hit && answered ? '本机命中 · 无需递归' : phases[hit ? 0 : Math.min(history.length, 5)]],
+        ['查询名称', !hit && history.length >= 2 ? 'A · ' + d : '尚未收到查询'],
+        ['递归缓存 · A 记录', !hit && !fail && history.length >= 4 ? host + ' · TTL 300 s' : '暂无地址记录'],
+      ];
+    }
+    if (id === 'a') return [
+      ['迭代查询', hit || history.length < 3 ? '未收到请求' : history.length === 3 ? '已给出转介' : '已完成'],
+      ['权威应答', hit || history.length < 4 ? '未发送' : fail ? 'NXDOMAIN' : d + ' → ' + host],
+    ];
+    const webSteps = history.slice(a.dnsStop);
+    const traffic = webSteps.filter((s) => s.route !== 'c');
+    if (id === 'w') return [
+      ['监听端口', 'TCP · ' + port],
+      ['连接状态', !traffic.length ? '等待连接' : tls && traffic.length >= 2 ? 'TLS 已建立' : 'TCP 已建立'],
+      ['HTTP 请求', traffic.length < (tls ? 3 : 2) ? '未收到' : traffic.length === (tls ? 3 : 2) ? '已收到 GET /' : '已返回 HTML'],
+    ];
+    return [
+      ['网站流量', traffic.length ? 'TCP · 目标端口 ' + port : '暂无流量'],
+      ['链路保护', !traffic.length ? '尚未连接' : !tls ? 'HTTP 明文' : traffic.length > 1 ? 'TLS 加密' : '等待 TLS 握手'],
+    ];
+  };
   a.add(
     '浏览器解析网址',
     '浏览器分出协议、主机名和路径。' +
@@ -305,6 +348,26 @@ function ipModel(p) {
   a.sub = sub;
   a.same = same;
   a.dest = d;
+  a.readDevice = (id, history, step) => {
+    const mapping = history.find((s) => s.mapping)?.mapping;
+    if (id === 'c') return [
+      ['本机网络', sub.start + '/' + pre],
+      ['目标判断', !step ? '待比较' : same ? '同一子网' : '不同子网'],
+      ['下一跳', history.length < 2 ? '待查表' : same ? d + ' · 直连' : bad ? '无默认路由' : gw],
+    ];
+    if (id === 'l' || id === 'w') {
+      const reached = history.some((s) => !s.drop && s.route === (id === 'l' ? 'direct' : 'g2'));
+      return [
+        ['本轮目标', same === (id === 'l') ? d + ':443' : '未选择本设备'],
+        ['请求来源', reached ? mapping ? wan + ':41001' : local + ':53000' : '尚未收到请求'],
+      ];
+    }
+    return [
+      ['NAT 映射表 · 内网 ⇄ 出口', mapping || '暂无映射'],
+      ['NAT 功能', nat ? '已开启' : '已关闭'],
+      ['转发路径', same ? '同网段直达' : bad ? '未配置网关' : privateDst ? '无私网路由' : '公网出口'],
+    ];
+  };
   a.add(
     '用掩码判断网段',
     '把本机与目标 IP 分别和掩码逐位做“与”运算。两者的网络地址' +
@@ -384,12 +447,14 @@ function ipModel(p) {
     );
     return a;
   }
+  const mapping = local + ':53000  ⇄  ' + wan + ':41001';
   a.add(
     '建立 NAT 映射',
     '网关把私有源 IP 和端口替换为出口 IP 和新端口，并记住对应关系，方便处理回包。',
-    local + ':53000  ⇄  ' + wan + ':41001',
+    mapping,
     1,
     'g',
+    { mapping },
   );
   a.add(
     '路由到远端',
@@ -415,6 +480,52 @@ function ipModel(p) {
   return a;
 }
 
+// Sequence numbers on the wire and the two endpoints' next sequence numbers
+// are different. A dropped segment consumes send space but cannot advance RCV.NXT.
+function transportState(id, history, tcp, good, port) {
+  if (id === 'i') {
+    const transit = history.filter((s) => s.route === 'x y' || s.route === '-y -x');
+    const last = transit.at(-1);
+    return [
+      ['最近方向', !last ? '暂无流量' : last.route === 'x y' ? '客户端 → 服务端' : '服务端 → 客户端'],
+      ['经过的报文', transit.length + ' 个'],
+      ['丢失报文', transit.filter((s) => s.drop).length + ' 个'],
+    ];
+  }
+  const client = id === 'c';
+  if (!tcp) {
+    const sent = history.filter((s) => s.route === 'x y').length;
+    const received = history.filter((s) => s.received).length;
+    return [
+      ['UDP 状态', '无连接 · 无 Seq/Ack'],
+      [client ? '已发送' : '已交付', (client ? sent : received) + ' 个数据报'],
+      ['目标端口', port + (good ? ' · 已绑定' : ' · 未绑定')],
+    ];
+  }
+  let state = client || !good ? 'CLOSED' : 'LISTEN';
+  let seq = null, ack = null, last;
+  for (const s of history) {
+    if (s.states) state = s.states[client ? 0 : 1];
+    if (state === 'SYN_RECEIVED' && seq === null) seq = 800;
+    if (!s.segment) continue;
+    const seg = s.segment;
+    const sending = client === (s.route === 'x y');
+    const next = seg.seq + seg.length;
+    if (sending) {
+      last = seg;
+      seq = next;
+    } else if (!s.drop && state !== 'CLOSED') ack = next;
+  }
+  const active = state !== 'CLOSED' && state !== 'LISTEN';
+  return [
+    ['TCP 状态 · ' + (client ? '客户端' : '服务端'), state],
+    ['下一发送 Seq / 期望接收 Ack', 'Seq=' + (active ? seq ?? '—' : '—') + '  Ack=' + (active ? ack ?? '—' : '—')],
+    ['最近发出', last ? segmentText(last) : '尚未发报文'],
+  ];
+}
+function segmentText(seg) {
+  return seg.flags + '  Seq=' + seg.seq + (seg.ack == null ? '' : '  Ack=' + seg.ack);
+}
 function transport(p) {
   const tcp = p.proto === 'TCP',
     port = +p.port,
@@ -445,6 +556,8 @@ function transport(p) {
   );
   const out = 'x y',
     back = '-y -x';
+  const segment = (flags, seq, ack, length = 0) => ({ flags, seq, ack, length });
+  a.readDevice = (id, history) => transportState(id, history, tcp, good, port);
   if (tcp)
     a.add(
       '第一次握手 · SYN',
@@ -452,6 +565,7 @@ function transport(p) {
       'SYN    Seq=100    51024 → ' + port,
       25,
       out,
+      { segment: segment('SYN', 100, null, 1), states: ['SYN_SENT', good ? 'SYN_RECEIVED' : 'CLOSED'] },
     );
   if (!good) {
     if (!tcp)
@@ -470,7 +584,7 @@ function transport(p) {
       tcp ? 'RST + ACK    Ack=101' : 'ICMP  ·  Port unreachable',
       25,
       back,
-      { fail: true },
+      { fail: true, segment: tcp ? segment('RST + ACK', 0, 101) : null, states: ['CLOSED', 'CLOSED'] },
     );
     return a;
   }
@@ -481,6 +595,7 @@ function transport(p) {
       'SYN, ACK    Seq=800   Ack=101',
       25,
       back,
+      { segment: segment('SYN + ACK', 800, 101, 1), states: ['ESTABLISHED', 'SYN_RECEIVED'] },
     );
     a.add(
       '第三次握手 · ACK',
@@ -488,30 +603,34 @@ function transport(p) {
       'ACK    Seq=101   Ack=801    ESTABLISHED',
       25,
       out,
+      { segment: segment('ACK', 101, 801), states: ['ESTABLISHED', 'ESTABLISHED'] },
     );
   }
   for (let i = 1; i <= size; i++) {
+    const data = tcp ? segment('DATA', 101 + (i - 1) * 100, 801, 100) : null;
     const trace = tcp
-      ? 'Seq=' + (101 + (i - 1) * 100) + '   Ack=801   Len=100'
+      ? 'Seq=' + data.seq + '   Ack=801   Len=100'
       : 'UDP   51024 → 9000    数据 100 B';
     if (i === 2 && loss) {
+      const beforeLoss = 12, rto = 1000;
       a.add(
         '第 2 包在途中丢失',
         tcp
           ? '链路丢了一段数据，接收方无法确认它。此例让发送方等待重传计时器到期。'
           : 'UDP 本身不会等待确认或补发，应用程序可能只收到不完整的内容。',
         trace + '    ×',
-        12,
-        'x y',
-        { drop: true, missing: i },
+        beforeLoss,
+        out,
+        { drop: true, missing: i, segment: data },
       );
       if (!tcp) continue;
       a.add(
         '重传计时器到期',
         '示例发送方等不到确认，再用相同序号重发这一段。真实 TCP 也可能根据重复确认等信号提前重传。',
-        'RTO    计时示意 1000 ms',
-        988,
+        'RTO    计时示意 ' + rto + ' ms',
+        rto - beforeLoss,
         'c',
+        { rto },
       );
     }
     a.add(
@@ -522,7 +641,7 @@ function transport(p) {
       trace,
       25,
       out,
-      { received: i, retry: i === 2 && loss },
+      { received: i, retry: i === 2 && loss, segment: data },
     );
     if (tcp)
       a.add(
@@ -531,6 +650,7 @@ function transport(p) {
         'ACK    Seq=801   Ack=' + (101 + i * 100),
         25,
         back,
+        { segment: segment('ACK', 801, 101 + i * 100) },
       );
   }
   if (!tcp) {
@@ -553,6 +673,7 @@ function transport(p) {
     'FIN, ACK    Seq=' + end + '   Ack=801',
     25,
     out,
+    { segment: segment('FIN + ACK', end, 801, 1), states: ['FIN_WAIT_1', 'CLOSE_WAIT'] },
   );
   a.add(
     '第二次挥手 · ACK',
@@ -560,6 +681,7 @@ function transport(p) {
     'ACK    Seq=801   Ack=' + (end + 1),
     25,
     back,
+    { segment: segment('ACK', 801, end + 1), states: ['FIN_WAIT_2', 'CLOSE_WAIT'] },
   );
   a.add(
     '第三次挥手 · FIN',
@@ -567,6 +689,7 @@ function transport(p) {
     'FIN, ACK    Seq=801   Ack=' + (end + 1),
     25,
     back,
+    { segment: segment('FIN + ACK', 801, end + 1, 1), states: ['FIN_WAIT_2', 'LAST_ACK'] },
   );
   a.add(
     '第四次挥手 · ACK',
@@ -574,6 +697,7 @@ function transport(p) {
     'ACK    Seq=' + (end + 1) + '   Ack=802    TIME_WAIT',
     25,
     out,
+    { segment: segment('ACK', end + 1, 802), states: ['TIME_WAIT', 'CLOSED'] },
   );
   return a;
 }
@@ -615,6 +739,25 @@ function secure(p) {
     '切换观察位置，看浏览器、沿途设备和网站能读到哪些内容。试试证书过期时，浏览器还会发送请求吗？',
   );
   a.certStep = tls ? 4 : 0;
+  a.readDevice = (id, history, step) => {
+    const hasRequest = history.some((s) => s.wire);
+    const protectedData = tls && history.length >= a.certStep && !step?.fail;
+    if (id === 'i') return [
+      ['可见的传输信息', step ? host + ':' + (tls ? 443 : 80) : '等待连接'],
+      ['域名', tls && history.length >= 2 ? 'ClientHello · study.example' :
+        !tls && hasRequest ? 'Host · study.example' : '尚未观察到'],
+      ['HTTP 内容', !hasRequest ? '暂无应用数据' : tls ? '已加密 · 正文不可读' : '明文 · 可读取'],
+    ];
+    const handshake = !tls ? '未启用 TLS' : step?.fail ? '验证失败 · 已中止' :
+      protectedData ? 'TLS 1.3 · 应用密钥就绪' :
+      history.length === 3 ? '已交换握手密钥' : history.length === 2 ? '已发出 ClientHello' : '等待握手';
+    return [
+      ['安全通道', handshake],
+      [id === 'c' ? '服务器身份' : '证书发送', !tls ? '不使用证书' : history.length < 3 ? '等待中' :
+        id === 'w' ? '已加密发送' : step?.fail ? step.title : protectedData ? '已验证' : '待验证'],
+      ['应用层', step?.page ? 'HTTP 200 OK' : hasRequest ? p.method + ' /note' : '尚无请求'],
+    ];
+  };
   a.add(
     '建立 TCP 连接',
     '先建立可靠的传输通道。TCP 本身不为应用内容加密。这里使用 HTTP/1.1。',
@@ -741,6 +884,13 @@ function speedModel(p) {
   a.peak = goal;
   a.total = total;
   a.queue = queue;
+  a.capacity = { free, cap, loaded, bdp: (free * loaded) / 8000 };
+  a.readDevice = (id, history, step) => [
+    ['链路状态', !step ? '等待开始' : history.length === 1 ? '测量基础 RTT' : '受载 RTT ' + loaded + ' ms'],
+    ['当前采样', step?.sample ? step.sample + ' / 8 · ' + samples[step.sample - 1].toFixed(2) + ' Mbps' : '尚未采样'],
+    [id === 'g' ? '排队延迟' : '累计下载', id === 'g' ? (history.length >= 2 ? queue : 0) + ' ms' :
+      (samples.slice(0, step?.sample || 0).reduce((sum, v) => sum + v, 0) / 8).toFixed(2) + ' MB'],
+  ];
   a.add(
     '测量基础延迟',
     '先发送一个很小的探测消息，记录收到回复需要多久。这里显示往返延迟 RTT，不是单程耗时。',
@@ -831,6 +981,32 @@ function vpnModel(p) {
     ],
     '先用分流模式访问私网服务，再切换到公网网站，观察哪些数据经过 VPS。全隧道模式会怎样？',
   );
+  a.readDevice = (id, history, step) => {
+    const up = history.some((s) => s.route === 't -t');
+    const unpacked = history.some((s) => s.route === 'v');
+    const sent = history.some((s) => ['p', 'e', 'd w'].includes(s.route));
+    const tunnelState = !tunnel ? '本次不经过隧道' : up ? '已连接 · 10.8.0.2' : '尚未建立';
+    if (id === 'c') return [
+      ['本次选路', !step ? '尚未选择' : tunnel ? '虚拟接口 vpn0' : inner ? '缺少私网路由' : '本地出口'],
+      ['VPN 会话', tunnelState],
+      ['收到回复', sent && step === a.steps.at(-1) ? '已收到 ' + dst + ' 的回复' : '暂无回复'],
+    ];
+    if (id === 'v') return [
+      ['VPN 会话', tunnelState],
+      ['内层目的地', unpacked ? dst : '尚未解封装'],
+      ['转发状态', sent && up ? inner ? '已送往私网' : '出口 NAT · ' + wan :
+        up && step.fail ? '策略拒绝' : '等待转发'],
+    ];
+    const reached = sent && (id === 'l' ? inner : id === 'w' && !inner);
+    if (id === 'i') return [
+      ['本地公网出口', !tunnel && sent ? '192.0.2.8' : '暂无直连网站流量'],
+      ['传输保护', !tunnel && sent ? 'HTTPS' : up ? '走 VPN 逻辑链路' : '等待数据'],
+    ];
+    return [
+      ['请求状态', reached ? '已收到请求' : '等待访问'],
+      ['可见来源', !reached ? '—' : inner ? '10.8.0.2' : tunnel ? wan : '192.0.2.8'],
+    ];
+  };
   a.add(
     '选择目的地址',
     '路由表会根据目标选择路径。' +
@@ -962,6 +1138,19 @@ function sshModel(p) {
     ],
     '先模拟登录，在下方终端里试试 whoami 和 pwd。再改变主机指纹，观察连接何时中止。',
   );
+  a.readDevice = (id, history, step, shell) => {
+    const transport = history.length < 2 ? '等待连接' : badPort ? 'TCP 连接被拒绝' :
+      step.fail ? '连接已中止' : step.sealed ? 'SSH 加密已启用' : 'TCP 已建立';
+    const fields = [
+      [id === 'w' ? 'sshd 监听' : '连接目标', '192.0.2.20:' + (id === 'w' ? 22 : p.port)],
+      ['连接状态', shell?.exited ? 'SSH 会话已关闭' : transport],
+      ['主机身份', history.length < 3 ? '尚未核对' : badKey ? '指纹不匹配' : '指纹匹配'],
+      ['用户认证', history.length < 5 ? '未开始' : step.login ? 'student · 认证通过' :
+        step.fail ? '公钥未获授权' : '等待确认'],
+    ];
+    if (id === 'w' && shell && !shell.exited) fields.push(['终端工作目录', shell.cwd]);
+    return fields;
+  };
   a.add(
     '解析登录命令',
     'ssh 启动客户端，student 是远端账户，@ 后是服务器地址。-p 指定服务器端口。这里只解析示例。',

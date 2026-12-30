@@ -1,51 +1,38 @@
 let motion = [],
   ball = null;
+function nodeSubtitle(obj) {
+  return labs[lab].layout.subtitle?.(obj, model, idx) ?? obj.sub;
+}
 function layout() {
   if (!model) return;
   const scene = $('scene'),
     w = scene.clientWidth,
     h = scene.clientHeight,
     sm = w < 590,
-    complex = [0, 1, 5, 8].includes(lab);
+    spec = labs[lab].layout,
+    complex = !!spec.mobile;
   if (!w || !h) return;
   let coords = {};
-  const tiny =
-    lab === 1
-      ? { c: [23, 25], l: [77, 25], g: [23, 68], w: [77, 68] }
-      : lab === 5
-        ? { c: [50, 18], v: [22, 46], l: [22, 78], i: [78, 46], w: [78, 78] }
-        : { c: [50, 18], d: [22, 46], a: [22, 78], i: [78, 46], w: [78, 78] };
   const sz = Math.min(
     w * (complex ? 0.142 : 0.17),
-    h * (lab === 4 ? 0.29 : complex ? 0.35 : 0.44),
+    h * (spec.heightRatio ?? (complex ? 0.35 : 0.44)),
     complex ? 174 : 205,
   );
   let items = '',
     paths = '',
     tags = '';
   for (const obj of model.nodes) {
-    const pos = sm && complex ? tiny[obj.id] : [obj.x, obj.y];
-    if (lab === 5 && obj.id === 'l' && !sm) {
-      pos[0] = 83;
-      pos[1] = 25;
-    }
+    const pos = (sm ? spec.mobile : spec.desktop)?.[obj.id] || [obj.x, obj.y];
     const inset = sm && !complex ? Math.max(0, 59 - w * 0.13) : 0;
     const x = (w * pos[0]) / 100 + (obj.x < 25 ? inset : obj.x > 75 ? -inset : 0),
       y = (h * pos[1]) / 100;
-    const k =
-      lab === 5 && obj.id === 'l'
-        ? 0.98
-        : obj.art === 'pc' || obj.art === 'shell'
-          ? 1.17
-          : obj.art === 'cloud'
-            ? 0.98
-            : 1;
+    const k = spec.scale?.[obj.id] ??
+      (obj.art === 'pc' || obj.art === 'shell' ? 1.17 : obj.art === 'cloud' ? 0.98 : 1);
     const width = sm && complex ? Math.min(104, w * 0.26) : sz * k;
     const height = width * 0.81;
     coords[obj.id] = { x, y, width, height };
-    const sub =
-      sm && !complex && obj.sub.includes(':') ? esc(obj.sub).replace(':', '<br>端口 ') : esc(obj.sub);
-    items += `<button class="device" id="node-${obj.id}" data-node="${obj.id}" style="left:${x}px;top:${y}px;--wide:${width}px;--high:${height}px" aria-label="${esc(obj.name + '，' + obj.sub + '，查看说明')}"><span class="artbox">${svgArt(obj.art)}</span><span class="deviceName">${obj.name}</span><span class="deviceSub">${sub}</span></button>`;
+    const sub = sm && !complex ? esc(nodeSubtitle(obj)).replace(':', '<br>端口 ') : esc(nodeSubtitle(obj));
+    items += `<button class="device" id="node-${obj.id}" data-node="${obj.id}" style="left:${x}px;top:${y}px;--wide:${width}px;--high:${height}px" aria-label="${esc(obj.name + '，' + nodeSubtitle(obj) + '，查看实时状态')}" aria-controls="annotation" aria-expanded="${obj.id === inspectedNode}"><span class="artbox">${svgArt(obj.art)}</span><span class="deviceName">${obj.name}</span><span class="deviceSub">${sub}</span></button>`;
   }
   for (const e of model.links) {
     const A = coords[e.a],
@@ -88,13 +75,13 @@ function layout() {
       }
     } else if (Math.abs(dy) > 22) {
       const len = ex - sx;
-      const off = e.bend || lab === 1 ? 0.5 : 0.4;
+      const off = e.bend ? 0.5 : spec.curve ?? 0.4;
       path = `M${sx},${sy} C${sx + len * off},${sy} ${sx + len * (1 - off) - len * 0.25},${ey} ${ex},${ey}`;
       tx = sx + len * 0.64;
       ty = ey + (dy < 0 ? -15 : 14);
     } else {
       path = `M${sx},${sy} L${ex},${ey}`;
-      if (lab === 5 && e.id === 'w') ty = sy + 17;
+      ty = sy + (spec.labelY?.[e.id] ?? -18);
     }
     paths += `<g class="edge ${e.color}" id="edge-${e.id}"><path d="${path}"/><circle cx="${sx}" cy="${sy}" r="3.5"/><circle cx="${ex}" cy="${ey}" r="3.5"/></g>`;
     if (e.label && (!sm || complex))
@@ -102,14 +89,19 @@ function layout() {
   }
   scene.innerHTML =
     `<svg class="routes" width="${w}" height="${h}" aria-hidden="true">${paths}</svg>${tags}${items}<div id="packet"></div>` +
-    (lab === 4 ? '<div id="plot"></div>' : '') +
-    (!complex && lab !== 4 ? '<div id="bubble"></div>' : '');
+    (spec.plot ? '<div id="plot"></div>' : '') +
+    (!complex && !spec.plot ? '<div id="bubble"></div>' : '');
   showFrame();
+}
+function packetIcon(step) {
+  return step.sealed
+    ? ico('lock', 16)
+    : '<svg width="20" height="16" viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="2" stroke="white" stroke-width="1.6"/><path d="M2 3l8 6 8-6" stroke="white" stroke-width="1.6"/></svg>';
 }
 function showFrame() {
   if (!$('packet')) return;
   const s = curr();
-  const finished = idx === model.steps.length && s;
+  const finished = atEnd() && s;
   const label = errors
     ? '请检查参数'
     : !s
@@ -146,6 +138,10 @@ function showFrame() {
     const el = $('node-' + o.id);
     el.classList.toggle('on', hot.has(o.id));
     el.classList.toggle('local', hot.has(o.id) && !motion.length);
+    if (labs[lab].layout.subtitle) {
+      el.querySelector('.deviceSub').textContent = nodeSubtitle(o);
+      el.setAttribute('aria-label', o.name + '，' + nodeSubtitle(o) + '，查看实时状态');
+    }
     if (o.id === 'c' && o.art === 'pc') {
       const kind = s?.page ? 'page' : 'pc';
       if (el.dataset.kind !== kind) {
@@ -157,37 +153,24 @@ function showFrame() {
   if (motion.length) {
     ball.hidden = false;
     ball.className = (s.sealed ? 'sealed' : '') + (s.drop ? ' dropped' : '');
-    ball.innerHTML = s.sealed
-      ? ico('lock', 16)
-      : '<svg width="20" height="16" viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="2" stroke="white" stroke-width="1.6"/><path d="M2 3l8 6 8-6" stroke="white" stroke-width="1.6"/></svg>';
-    packetAt(fraction);
+    ball.innerHTML = packetIcon(s);
+    packetAt(Math.min(1, fraction * 1.26));
   }
-  if (lab === 4) drawCompare();
+  const spec = labs[lab].layout;
+  spec.plot?.();
   if ($('bubble')) {
-    const b = $('bubble'),
-      text = s
-        ? s.trace.split('\n')[0]
-        : [
-            '',
-            '',
-            '从左到右发送数据，沿原路返回确认',
-            '点击设备可以查看它的作用',
-            '',
-            '',
-            '点击“开始实验”模拟登录',
-          ][lab];
+    const b = $('bubble');
     b.className = s?.fail ? 'bad' : s ? 'shown' : '';
     b.innerHTML = s
-      ? '<code>' +
-        esc(lab === 3 && point === 'wire' && s.wire && s.sealed ? 'TLS · 受保护的应用数据' : text) +
-        '</code>'
-      : text || '点击设备可以查看它的作用';
+      ? '<code>' + esc(spec.trace?.(s, point) ?? s.trace.split('\n')[0]) + '</code>'
+      : esc(spec.prompt || '点击设备查看实时状态');
   }
 }
 function packetAt(t) {
   if (!motion.length || !ball) return;
-  if (saved.reduced) t = 1;
-  const drop = curr()?.drop;
+  if (reducedMotion()) t = 1;
+  const step = curr(),
+    drop = step?.drop;
   const f = Math.max(0, Math.min(drop ? 0.58 : 0.9999, t));
   const pos = f * motion.length,
     m = motion[Math.floor(pos)];
@@ -200,7 +183,7 @@ function packetAt(t) {
     ball.classList.add('crossed');
   }
   if (drop && t < 0.58 && ball.classList.contains('crossed')) {
-    ball.innerHTML = ico('file', 16);
+    ball.innerHTML = packetIcon(step);
     ball.classList.remove('crossed');
   }
 }

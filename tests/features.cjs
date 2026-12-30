@@ -170,26 +170,30 @@ async function test(edge) {
     assert.equal(set.size, 10);
     await expect('.reviewScore', /10/);
     await close();
-    for (let i = 0; i < 11; i++) {
+    const cases = await p.evaluate(() => drills.map((d) => ({ lab: d.lab, right: d.right })));
+    assert.equal(cases.length, 12);
+    assert.equal(new Set(cases.map((d) => d.lab)).size, 12);
+    for (const [i, { right: k, lab }] of cases.entries()) {
       await click('.toolnav [data-do=clinic]');
       await click('[data-clinic="' + i + '"]');
       assert.ok(await $('.answer').first().isDisabled());
       await click('[data-clue="0"]');
-      const k = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1][i];
       await click('[data-diagnose="' + ((k + 1) % 3) + '"]');
       await expect('.feedback', /再看/);
       await click('[data-diagnose="' + k + '"]');
       await expect('.feedback', /判断正确/);
       await click('[data-demo="' + i + '"]');
+      assert.equal(await p.evaluate(() => saved.last), lab);
       await click('#play');
       await end();
-      await expect('#phase', /不存在|缺少|不匹配|完成|被拒绝|发生变化|无人提供|需要分片|耗尽|只监听/);
+      if (lab === 2) await expect('.trace', /RST \+ ACK/);
+      await expect('#phase', /不存在|缺少|没有程序监听|不匹配|完成|被拒绝|发生变化|无人提供|需要分片|耗尽|只监听/);
     }
     await click('#progress');
-    await expect('.extraScore', /11 \/ 11/);
+    await expect('.extraScore', /12 \/ 12/);
     const saved = JSON.parse(await download('[data-do=export]'));
     assert.equal(saved.notes[11], note);
-    assert.equal(saved.drills.filter((x) => x).length, 11);
+    assert.equal(saved.drills.filter((x) => x).length, 12);
     assert.equal(saved.tasks[0], true);
     await importData({ ...saved, notes: ['test'] });
     await expect('#confirm', /无法识别/);
@@ -223,7 +227,7 @@ async function test(edge) {
     assert.deepEqual(p.issues, []);
     console.log(
       edge ? 'Edge' : 'Chrome',
-      'PASS v1 migration, import, notes, Markdown, tests, eleven diagnoses, advanced labs, terminal, theme, motion, timeline',
+      'PASS v1 migration, import, notes, Markdown, tests, twelve diagnoses, advanced labs, terminal, theme, motion, timeline',
     );
   } catch (e) {
     if (p) await p.screenshot({ path: edge ? 'features-edge.png' : 'features-chrome.png' });

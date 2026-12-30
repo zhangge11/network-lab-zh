@@ -1,16 +1,17 @@
 {
   "name": "network-lab-zh",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "零基础中文计算机网络交互实验室，单文件离线运行",
   "private": true,
   "license": "MIT",
   "repository": "github:zhangge11/network-lab-zh",
   "scripts": {
     "build": "node scripts/build.cjs",
-    "test": "node scripts/build.cjs --check && node tests/model-test.cjs && node tests/sync-model.cjs && node tests/cloud-model.cjs",
+    "build:dev": "node scripts/build.cjs --dev",
+    "test": "node scripts/build.cjs --check && node tests/build-test.cjs && node tests/registration-test.cjs && node tests/model-test.cjs && node tests/interaction-model.cjs && node tests/sync-model.cjs && node tests/cloud-model.cjs",
     "test:worker": "node tests/cloud-worker.mjs",
     "test:sync": "node tests/offline.cjs && node tests/sync-browser.cjs && node tests/cloud-browser.cjs",
-    "test:browser": "node tests/scenarios.cjs && node tests/features.cjs && node tests/challenge-check.cjs && node tests/layout-check.cjs && node tests/walkthrough.cjs && npm run test:sync"
+    "test:browser": "node tests/build-browser.cjs && node tests/scenarios.cjs && node tests/features.cjs && node tests/interaction-browser.cjs && node tests/challenge-check.cjs && node tests/layout-check.cjs && node tests/walkthrough.cjs && npm run test:sync"
   },
   "engines": { "node": ">=18" }
 }

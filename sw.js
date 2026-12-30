@@ -1,6 +1,6 @@
 // The downloaded HTML never registers this worker. Limit offline navigation to this project.
 'use strict';
-const revision = 'cff3981d075ffa5aa7b508f2558226d9b00ee9bee578df25574f05f98ffbb11e';
+const revision = '0eaa4b57bb253d8b687448b84513e056f8000eb6956dde110954da32cc185878';
 const root = self.registration.scope;
 const entry = new URL('index.html', root).href;
 const prefix = 'netlab.zh:' + root + ':';

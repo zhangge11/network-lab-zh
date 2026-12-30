@@ -75,11 +75,16 @@ async function flow(edge) {
       if (i === 6) assert.ok(await by('#cmd').isVisible());
       await click('#tabs [data-tab="2"]');
       assert.equal(await by('.questions article').count(), 3);
+      const questions = await page.evaluate(() => labs[lab].quiz);
       for (let j = 0; j < 3; j++) {
         const sel = '[data-question="' + j + '"]';
         await click(sel + '[data-option="' + ((conf[i][j] + 1) % 3) + '"]');
         assert.equal(await by('.wrong').count(), 1);
+        const feedback = await txt('.questions .redtext');
+        assert.ok(feedback.includes(questions[j][4]));
+        assert.ok(!feedback.includes(questions[j][3]));
         await click(sel + '[data-option="' + conf[i][j] + '"]');
+        assert.ok((await by('.questions article').nth(j).innerText()).includes(questions[j][3]));
         assert.equal(await by('.correct').count(), j + 1);
         assert.equal(await by('.wrong').count(), 0);
       }

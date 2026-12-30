@@ -19,7 +19,19 @@ const cloudCrypto = (() => {
     return Array.from(values, (v) => alphabet[v & 31]).join('');
   }
   function normalize(text) {
-    const value = String(text)
+    let raw = String(text).trim();
+    // Parse the fragment locally. Never navigate to or fetch a pasted link.
+    const hash = raw.indexOf('#');
+    if (hash !== -1) {
+      const pair = /^#pair=([^&#]+)$/i.exec(raw.slice(hash));
+      if (!pair) throw Error('code');
+      try {
+        raw = decodeURIComponent(pair[1]);
+      } catch {
+        throw Error('code');
+      }
+    }
+    const value = raw
       .trim()
       .toUpperCase()
       .replace(/^NL[-\s]/, '')
@@ -59,7 +71,7 @@ const cloudCrypto = (() => {
   });
   async function encrypt(aes, progress, rev) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const plain = bytes(JSON.stringify({ format: label, progress: learning(progress) }));
+    const plain = bytes(JSON.stringify({ format: label, progress: syncPayload(progress) }));
     const data = new Uint8Array(await crypto.subtle.encrypt(options(iv, rev), aes, plain));
     const result = new Uint8Array(iv.length + data.length);
     result.set(iv);

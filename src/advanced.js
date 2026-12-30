@@ -29,6 +29,33 @@ function accessModel(p) {
     ],
     '想一想，手动配置 IP 后，还需不需要知道网关的 MAC 地址？比较 DHCP 与 ARP 的职责。',
   );
+  m.readDevice = (id, history, step) => {
+    const ready = history.some((s) => s.assigned);
+    const mapped = history.some((s) => s.mapped);
+    const phase = { Discover: '寻找 DHCP 服务器', Offer: '已收到提议', Request: '等待确认' };
+    if (id === 'c') {
+      const lease = !dh ? '静态配置 · 无需租约' : ready ? '已生效 · 3600 s' :
+        step?.fail ? '申请超时 · 无租约' : phase[step?.dhcp] || '尚未申请';
+      const known = mapped || warm;
+      return [
+        ['IP 租约状态', lease],
+        ['本机 IPv4', ready || !dh ? ip + '/24' :
+          ['Offer', 'Request'].includes(step?.dhcp) ? ip + ' · 候选地址' : '未分配'],
+        ['ARP 缓存表 · IP → MAC', known ? gw + ' → ' + mac : '暂无记录'],
+        ['邻居解析', mapped ? (warm ? '命中已有记录' : '已学习网关地址') :
+          ready && step?.fail ? 'ARP 无应答' : ready && step?.route === 'lan' ? '等待应答' : '尚未查询'],
+      ];
+    }
+    if (id === 'g') return [
+      ['DHCP 服务', server ? '已开启' : '已关闭'],
+      ['发放租约', dh && ready ? ip + ' · 3600 s' : '暂无租约'],
+      ['本机 MAC', mac],
+    ];
+    return [
+      ['本机地址', host],
+      ['入站数据', step?.route === 'outside' ? '网关已转发至本站' : '未收到数据'],
+    ];
+  };
   if (dh) {
     m.add(
       '广播寻找 DHCP 服务',
@@ -254,6 +281,26 @@ function dualModel(p) {
     { ip: 6, available: can6, start: 0, finish: t6 },
     { ip: 4, available: can4, start: wait, finish: t4 },
   ];
+  m.raceState = (r, history) => {
+    const step = history.at(-1);
+    if (!r.available) return '无候选';
+    if (!history.some((s) => s.tryIP === r.ip)) return step?.fail || step?.winner ? '未启动' : '等待';
+    if (step?.winner === r.ip) return '已连接';
+    if (step?.fail) return '已超时';
+    return step?.winner ? '已取消' : '尝试中';
+  };
+  m.readDevice = (id, history, step) => {
+    if (id === 'c') return [
+      ['DNS 应答', step ? m.metrics[0][1] : '等待解析'],
+      ...m.races.map((r) => ['IPv' + r.ip + ' 连接', m.raceState(r, history)]),
+    ];
+    const r = m.races[id === 'd' || id === 'a' ? 0 : 1];
+    return [
+      ['候选目标', r.ip === 6 ? '[' + v6 + ']:443' : host + ':443'],
+      ['本次连接', m.raceState(r, history)],
+      ['尝试开始', history.some((s) => s.tryIP === r.ip) ? 'DNS 应答后 ' + r.start + ' ms' : '尚未尝试'],
+    ];
+  };
   m.add(
     '收到网站地址',
     '本例合并 DNS 查询，用 A 记录表示 IPv4，用 AAAA 表示 IPv6。两种地址属于同一个网站。',
@@ -390,6 +437,23 @@ function mtuModel(p) {
         : [{ start: 0, size: size + 8, total: whole, unit: 0, mf: 0 }];
   m.ipBytes = ip;
   m.whole = whole;
+  m.readDevice = (id, history, step) => {
+    const sent = history.filter((s) => s.piece).length;
+    if (id === 'c') return [
+      ['应用数据', step ? size + ' B' : '等待生成'],
+      ['UDP 数据报', history.some((s) => s.layer === 2) ? size + 8 + ' B' : '等待添加头部'],
+      ['IPv' + p.family + ' 包', history.some((s) => s.layer === 3) ? whole + ' B' : '尚未封装'],
+    ];
+    if (id === 'g') return [
+      ['出口 MTU', mtu + ' B'],
+      ['原 IP 包', history.some((s) => s.layer === 4) ? whole + ' B' : '尚未到达'],
+      ['转发状态', step?.fail ? '超出 MTU · 已丢弃' : '已转发 ' + sent + ' 个包'],
+    ];
+    if (id === 'w') return [
+      ['收到 IP 包', sent + ' 个'],
+      ['UDP 交付', step && step === m.steps.at(-1) && !step.fail ? size + ' B' : '等待完整报文'],
+    ];
+  };
   m.add(
     '应用产生数据',
     '应用把一整份数据交给 UDP。这里选择 UDP，是为了直观看清一份消息如何封装和分片。',
@@ -442,6 +506,7 @@ function mtuModel(p) {
       'IPv4  ·  相同标识  ·  ' + m.parts.length + ' 片',
       0,
       'g',
+      { split: true },
     );
   m.parts.forEach((part, i) =>
     m.add(
@@ -512,6 +577,27 @@ function routeModel(p) {
   );
   m.rows = rows;
   m.best = best;
+  m.readDevice = (id, history, step) => {
+    const chosen = history.some((s) => s.chosen);
+    const hop = history.filter((s) => s.hop).at(-1);
+    const remaining = step?.remaining ?? ttl;
+    if (id === 'c') return [
+      ['目的地址', target],
+      ['初始 TTL', String(ttl)],
+      ['回传消息', step?.fail ? chosen ? 'ICMP 超时' : 'ICMP 不可达' : '暂无差错报告'],
+    ];
+    if (id === 'g') return [
+      ['最长前缀匹配', chosen ? best.ip + '/' + best.pre + ' → ' + best.via :
+        step?.fail ? '无匹配路由' : '待查表'],
+      ['R1 收到 → 转发', hop ? ttl + ' → ' + (ttl === 1 ? '丢弃' : ttl - 1) :
+        !step ? '等待数据包' : '收到 TTL ' + ttl],
+      ['包的剩余 TTL', remaining + (hop ? ' · 经过 R' + hop.hop : '') + (remaining === 0 ? ' · 已耗尽' : '')],
+    ];
+    if (id === 'w') return [
+      ['目标 IP', target],
+      ['接收状态', step?.route === 'w' ? '已到达 · TTL ' + remaining : '尚未收到'],
+    ];
+  };
   m.add(
     '发给第一台路由器',
     '电脑把包交给下一跳。TTL 可以防止数据包在路由环路中无限兜圈。',
@@ -608,6 +694,29 @@ function serviceModel(p) {
   );
   const bindIP = p.bind === 'loop' ? '127.0.0.1' : '192.0.2.20';
   m.listen = live ? bindIP + ':' + numPort : '未运行';
+  m.readDevice = (id, history, step) => {
+    const policy = history.find((s) => s.policy !== undefined)?.policy;
+    const matched = history.find((s) => s.listener !== undefined)?.listener;
+    if (id === 'c') return [
+      ['连接目标', '192.0.2.20:' + dest],
+      ['连接状态', !step ? '等待发起' : policy === false ? '超时 · 未收到响应' :
+        matched === false ? '连接被拒绝 · RST' : step.sealed ? 'TLS 已验证' :
+        matched ? '收到 SYN + ACK' : 'SYN 已发送'],
+      ['HTTP 响应', step?.page ? '200 OK' : '尚未收到'],
+    ];
+    if (id === 'g') return [
+      ['入站规则', 'TCP · 目标端口 ' + dest],
+      ['规则动作', open ? 'ALLOW · 允许' : 'DROP · 静默丢弃'],
+      ['本次请求', policy === undefined ? '等待匹配' : policy ? '已放行' : '已丢弃 · 无响应'],
+    ];
+    if (id === 'w') return [
+      ['服务监听端点', live ? 'LISTEN ' + m.listen : '无 LISTEN 端点 · 服务已停止'],
+      ['本次连接', policy === false ? '策略已丢弃 · 未到达' : policy === undefined ? '等待请求' :
+        matched === undefined ? '正在匹配端点' : !matched ? '未匹配 · 返回 RST' :
+          step.sealed ? 'ESTABLISHED · TLS 已验证' : '匹配 · 返回 SYN + ACK'],
+      ['应用响应', step?.page ? '200 OK' : '尚未响应'],
+    ];
+  };
   m.add(
     '确认目标服务',
     '已从管理控制台核实自己的服务器地址。浏览器按预设端口尝试建立一条连接。',
@@ -689,12 +798,27 @@ const both = (id, label, yes = '开启', no = '关闭') =>
     ['yes', yes],
     ['no', no],
   ]);
-labs.push(
+
+[
   {
+    id: 'access', group: 'advanced',
     name: 'DHCP 与 ARP',
     icon: 'router',
     desc: '从电脑接入局域网开始，看看谁分配 IP，谁告诉你下一跳的 MAC 地址。',
     model: accessModel,
+    layout: {
+      subtitle: (node, m, idx) => node.id === 'c' && m.steps.slice(0, idx).some((s) => s.assigned) ? local : node.sub,
+    },
+    detail: '查看观察区',
+    isDisabled: (id, p) => (id === 'dhcp' && p.assign === 'manual') || (id === 'reply' && p.arp === 'hit'),
+    measure(values, { has, params }) {
+      if (has('assigned')) {
+        values[0][1] = local;
+        values[1][1] = params.assign === 'auto' ? '3600 s' : '静态';
+      }
+      if (has('mapped')) values[2][1] = '已解析';
+    },
+    renderExtra: ({ panel }) => { panel.innerHTML = accessReadout(); },
     params: [
       choices('assign', '地址来源', 'auto', [
         ['auto', 'DHCP 自动'],
@@ -740,26 +864,65 @@ labs.push(
         ['Discover', 'ACK', 'Offer'],
         1,
         'ACK 确认分配。Offer 仅表示服务器愿意提供某个配置。',
+        '按顺序回看租约流程，区分提议和最终确认。',
       ],
       [
         '电脑访问外网，通常需要 ARP 查询谁的地址？',
         ['下一跳网关', '远端网站', '所有互联网设备'],
         0,
         'ARP 查询发生在本地链路上，远端主机通常不在该链路。',
+        '先判断本地链路上谁会接收这一帧。',
       ],
       [
         '已经手动设置 IP，还可能需要什么？',
         ['重新租用同一地址', '向根 DNS 请求 MAC', '解析下一跳 MAC'],
         2,
         '手动设定 IP 并不会自动填满 ARP 表。',
+        '想想 IP 地址之外，链路层还缺什么信息。',
       ],
+    ],
+    task: {
+      name: '找回下一跳',
+      goal: '保持 DHCP 服务无响应并清空 ARP 缓存，让电脑成功把数据包交给网关。',
+      start: { dhcp: 'off', reply: 'no' },
+      test: (p) => p.dhcp === 'off' && p.arp === 'cold' && p.assign === 'manual' && p.reply === 'yes',
+      hint: '选择预留的静态配置，检查网关能否回答本地地址查询。',
+      why: '手动配置解决了 IP 的来源问题，ARP 应答解决了下一跳的链路地址问题。',
+    },
+    drill: {
+      title: '接入了 Wi-Fi，仍没有地址',
+      slot: 6,
+      scenario: '无线链路显示已经关联，客户端一直在获取 IPv4 地址。',
+      evidence: [
+        ['链路', '局域网关联正常。'],
+        ['地址配置', '客户端已广播 DHCPDISCOVER，尚无可用租约。'],
+        ['服务状态', '实验路由器没有返回 DHCPOFFER。'],
+      ],
+      options: ['检查 DHCP 分配服务', '修改 HTTPS 证书', '更换网页字体'],
+      right: 0,
+      why: '缺少 DHCP 提议是首个失败环节，后续网页和网关通信暂时还没有条件发生。',
+      preset: { dhcp: 'off' },
+    },
+    terms: [
+      ['MAC 与 ARP', 'MAC 是链路层地址，ARP 在本地网络中通过 IPv4 地址查询它。'],
+      ['DHCP', '自动向客户端提供地址、网关、DNS 等网络配置。'],
+      ['租约', '分配给客户端在一定时间内使用地址的约定，过期前可以续租。'],
     ],
   },
   {
+    id: 'dual', group: 'advanced',
     name: 'IPv6 与双栈',
     icon: 'dual',
     desc: '观察同一网站的两种地址如何参与连接，练习展开和压缩 IPv6 地址。',
     model: dualModel,
+    layout: { mobile: branchPositions },
+    detail: '查看观察区',
+    isDisabled: (id, p) => id === 'six' && (p.records === 'a' || p.stack === '4'),
+    measure(values, { seen, step }) {
+      values[1][1] = seen.filter((s) => s.tryIP).length + ' 次';
+      values[2][1] = step?.winner ? 'IPv' + step.winner : step?.fail ? '不可达' : '待定';
+    },
+    renderExtra: () => renderDual(),
     params: [
       choices('stack', '本机协议栈', 'dual', [
         ['dual', '双栈'],
@@ -801,26 +964,74 @@ labs.push(
       ],
     ],
     quiz: [
-      ['AAAA 记录通常指向哪一类地址？', ['IPv4', 'IPv6', 'MAC'], 1, 'AAAA 为域名提供 IPv6 地址。'],
+      [
+        'AAAA 记录通常指向哪一类地址？',
+        ['IPv4', 'IPv6', 'MAC'],
+        1,
+        'AAAA 为域名提供 IPv6 地址。',
+        '对照 A 和 AAAA 两种记录返回的地址写法。',
+      ],
       [
         '为什么一个地址不应写两次双冒号？',
         ['导致连接过慢', '只能压缩最后一组', '无法唯一确定省略了多少组零'],
         2,
         '双冒号省略一个连续区间，两个区间会产生歧义。',
+        '试着把两个省略区间还原成八组数。',
       ],
       [
         '在本例中 IPv6 需 430 ms，IPv4 延后 250 ms 启动且需 65 ms，谁先成功？',
         ['IPv4', 'IPv6', '同时成功'],
         0,
-        'IPv4 在尝试开始后 315 ms 完成，早于 430 ms。',
+        '从 IPv6 启动算起，IPv4 在 250 + 65 = 315 ms 时完成，早于 430 ms。',
+        '把启动等待和连接用时相加，再比较完成时刻。',
       ],
+    ],
+    task: {
+      name: '保留两条备用路径',
+      goal: '保持双栈、A 和 AAAA 都启用。让 IPv6 先尝试，IPv4 先成功。',
+      start: {},
+      test: (p) =>
+        p.stack === 'dual' &&
+        p.records === 'both' &&
+        model.winner === 4 &&
+        model.steps.some((s) => s.tryIP === 6),
+      hint: '试着让 IPv6 变慢，给 IPv4 留出竞争机会。',
+      why: '客户端没有等到首选路径彻底超时，就启动了另一种地址的连接。',
+    },
+    drill: {
+      title: '网站提供地址，客户端却无可用路径',
+      slot: 7,
+      scenario: '新站点只提供一种地址，旧网络中的客户端无法连接。',
+      evidence: [
+        ['DNS', '只返回 AAAA 记录 2001:db8:42::80。'],
+        ['协议栈', '客户端只有 IPv4。'],
+        ['网络设施', '这个示例没有地址族转换服务。'],
+      ],
+      options: ['ARP 缓存太久', '缺少相同地址族的可用路径', '端口被占用'],
+      right: 1,
+      why: '只支持 IPv4 的客户端和只有 AAAA 记录的网站入口无法直接建立本例连接。',
+      preset: { records: 'aaaa', stack: '4' },
+    },
+    terms: [
+      ['IPv6', '使用 128 位地址的互联网协议。示例 2001:db8::1。'],
+      ['AAAA 与 A', 'AAAA 记录对应 IPv6，A 记录对应 IPv4。', 'dns'],
+      ['双栈', '一台设备同时支持 IPv4 与 IPv6。'],
+      ['NDP', 'IPv6 邻居发现协议，承担邻居地址解析、路由器发现等任务。'],
+      ['SLAAC', '无状态地址自动配置，主机可结合路由器通告生成 IPv6 地址。'],
     ],
   },
   {
+    id: 'mtu', group: 'advanced',
     name: '封装与 MTU',
     icon: 'layers',
     desc: '把应用数据装进 UDP 和 IP 头部，观察出口装不下整个包时会发生什么。',
     model: mtuModel,
+    detail: '查看观察区',
+    isDisabled: (id, p) => id === 'df' && p.family === '6',
+    measure(values, { seen }) {
+      values[2][1] = seen.filter((s) => s.piece).length + ' 个';
+    },
+    renderExtra: () => renderEncapsulation(),
     params: [
       range('payload', '数据量', '1472', 1, 3800, 1, 'B'),
       choices(
@@ -868,29 +1079,66 @@ labs.push(
         ['1472 B', '1480 B', '1500 B'],
         0,
         '需要给两层头部共留出 28 B。',
+        '别忘了两层头部也会占用出口容量。',
       ],
       [
         'IPv4 的 DF 位为 1，路由器能把大包分片吗？',
         ['总可以', '不能', '只分成两片'],
         1,
         'DF 表示不得分片。过大的包通常会触发需要分片的通知。',
+        '想想 DF 中的 D 和 F 分别代表什么。',
       ],
       [
         'IPv6 包超过路由器出口 MTU，通常由谁调整？',
         ['DNS 服务器', '中间交换机', '发送端'],
         2,
         '中间路由器应丢弃并发回 Packet Too Big 消息。',
+        '观察谁会收到 Packet Too Big 消息。',
       ],
     ],
+    task: {
+      name: '正好装满一个 IPv6 包',
+      goal: '固定 IPv6 和 1500 B 出口，调整应用数据量，让一个 IP 包恰好装满并到达目标。',
+      start: { family: '6', payload: '1500' },
+      test: (p) => p.family === '6' && p.mtu === '1500' && model.whole === 1500,
+      hint: '从 1500 中减去 40 B 的 IPv6 头和 8 B 的 UDP 头。可以用方向键微调数据量。',
+      why: '1452 B 应用数据加上两层 48 B 的头部，正好通过这个出口。',
+    },
+    drill: {
+      title: '多发一个字节就不通',
+      slot: 8,
+      scenario: 'UDP 应用发送 1472 B 正常，1473 B 时收到分片相关的差错。',
+      evidence: [
+        ['出口', 'MTU 1500 B。'],
+        ['封装', 'IPv4 无选项，UDP 头 8 B。'],
+        ['差错', 'DF=1，ICMP Fragmentation Needed。'],
+      ],
+      options: ['默认网关没有地址', 'TLS 证书未更新', '封装后超过 MTU 且禁止分片'],
+      right: 2,
+      why: '1473 + 8 + 20 = 1501 B，超过上限。小幅减少应用单次数据量就能观察到差别。',
+      preset: { payload: '1473', df: 'block' },
+    },
+    terms: [
+      ['MTU', '最大传输单元，此处指单次链路传输所能容纳的最大 IP 包长度。'],
+      ['以太网帧 / L2', '以太网在链路层传输帧。未打标签的以太网 II 帧含 14 B 帧头和 4 B 帧校验序列，载荷不足 46 B 时要填充。'],
+      ['DF 与 MF', 'IPv4 分片相关标志，DF 表示禁止分片，MF 表示后面还有分片。'],
+    ],
   },
-);
-
-labs.push(
   {
+    id: 'routing', group: 'advanced',
     name: '路由表与 TTL',
     icon: 'sign',
     desc: '从一张小型路由表中找出选中的出口，再沿路径逐跳查看 TTL 的变化。',
     model: routeModel,
+    detail: '查看观察区',
+    measure(values, { has, model, seen, step }) {
+      const chosen = has('chosen');
+      const last = seen.filter((s) => s.remaining !== undefined).at(-1);
+      values[0][1] = chosen ? model.best.via : step?.fail ? '无路由' : '待查表';
+      if (chosen) values[1][1] = model.best.hops + ' 台';
+      if (last) values[2][1] = String(last.remaining);
+    },
+    renderExtra: ({ panel }) => { panel.innerHTML = routeReadout(); },
     params: [
       choices('dest', '目标 IPv4', '203.0.113.70', ['203.0.113.70', '203.0.113.220', '192.0.2.50']),
       range('ttl', '初始 TTL', '5', 1, 8, 1, '跳'),
@@ -927,26 +1175,68 @@ labs.push(
         ['/0', '/24', '/25'],
         2,
         '前缀越长，匹配的网络范围越具体。',
+        '把三条路由的前缀长度排个序。',
       ],
       [
         '经过两台转发路由器，初始 TTL 为 3，到达主机时剩多少？',
         ['1', '2', '0'],
         0,
         '两个转发节点各减少 1，目的主机本身不用再转发。',
+        '只在路由器转发时扣减 TTL。',
       ],
       [
         '没有更具体路由，哪个前缀可以兜底？',
         ['203.0.113.0/25', '0.0.0.0/0', '192.168.0.0/16'],
         1,
         '/0 没有必须匹配的前缀位。',
+        '想想哪个前缀对目标地址的限制最少。',
       ],
+    ],
+    task: {
+      name: '恰好剩下 1 跳',
+      goal: '保持目标 203.0.113.70，关闭 /25 路由，让包经过出口 B 且到达时只剩 1 个 TTL 单位。',
+      start: { ttl: '2' },
+      test: (p) =>
+        p.dest === '203.0.113.70' &&
+        p.special === 'no' &&
+        model.best?.via === '出口 B' &&
+        curr().remaining === 1,
+      hint: '出口 B 有三台路由器。初始 TTL 需要比转发节点数多 1。',
+      why: '匹配的 /24 路由接替 /25 路由，初始 TTL 为 4，转发 3 次后还剩 1。',
+    },
+    drill: {
+      title: '目的主机未收到数据',
+      slot: 9,
+      scenario: '初始 TTL 为 2，路径包含两台需要转发的路由器。',
+      evidence: [
+        ['R1', 'TTL 从 2 降到 1。'],
+        ['R2', '没有继续转发。'],
+        ['返回消息', 'ICMP Time Exceeded。'],
+      ],
+      options: ['TTL 在 R2 耗尽', 'DNS 无记录', '网站端口改变'],
+      right: 0,
+      why: '经过两台转发设备后需要至少剩下 1 个 TTL 单位，因此初始值至少为 3。',
+      preset: { ttl: '2' },
+    },
+    terms: [
+      ['ICMP', '用于传达网络差错和控制信息，例如超时与不可达。', 'mtu'],
+      ['最长前缀匹配', '多条路由都匹配时，优先选择前缀更长的一条。'],
     ],
   },
   {
+    id: 'service', group: 'advanced',
     name: 'VPS 服务可达性',
     icon: 'server',
     desc: '从一台获授权的客户端访问模拟 VPS，逐层核对入站策略、监听地址、端口和应用响应。',
     model: serviceModel,
+    detail: '查看观察区',
+    isDisabled: (id, p) => id === 'service' && p.bind === 'stopped',
+    measure(values, { has, step }) {
+      values[0][1] = has('policy') ? '通过' : step?.fail ? '丢弃' : '待检查';
+      values[1][1] = has('listener') ? '匹配' : step?.listener === false ? '未匹配' : '待检查';
+      if (step?.page) values[2][1] = '200 OK';
+    },
+    renderExtra: ({ panel }) => { panel.innerHTML = serviceReadout(); },
     params: [
       choices('connect', '访问端口', '443', ['443', '8443']),
       choices('rule', '入站策略', 'allow', [
@@ -990,88 +1280,53 @@ labs.push(
         ['127.0.0.1', '192.0.2.20', '默认网关地址'],
         0,
         '127.0.0.1 是 IPv4 回环地址。',
+        '回看只在本机内部传送的那种地址。',
       ],
       [
         '入站策略已允许，但 VPS 上服务停了，能看到正常页面吗？',
         ['能，策略会生成页面', '不能，还需要正常监听与应用响应', '一定可以，只要 DNS 正常'],
         1,
         '过滤策略不负责响应应用请求。',
+        '策略检查通过后，还有谁负责处理请求？',
       ],
       [
         '本页的静默丢弃表现为什么现象？',
         ['立即返回网页', '证书过期', '等待到超时'],
         2,
         '本例没有收到响应。真实环境中的超时原因还可能是路由或其他问题。',
+        '区分收到拒绝报文和始终没有回复。',
       ],
     ],
+    task: {
+      name: '恢复获授权的服务',
+      goal: '保持服务端口 8443，让授权客户端通过 VPS 网卡访问服务，并收到应用的 200 响应。',
+      start: { service: '8443', bind: 'loop', rule: 'deny' },
+      test: (p) => p.service === '8443' && curr().page,
+      hint: '依次检查目标端口、授权客户端的入站策略和服务绑定地址。',
+      why: '策略允许已授权来源，服务同时匹配地址和端口，应用才能响应。',
+    },
+    drill: {
+      title: '服务在本机正常，在外部被拒绝',
+      slot: 10,
+      scenario: 'VPS 内部访问练习服务成功，授权电脑从网卡地址访问失败。',
+      evidence: [
+        ['入站策略', '允许这台客户端到达 TCP 443。'],
+        ['服务状态', '应用在运行。'],
+        ['监听表', 'LISTEN 127.0.0.1:443，仅回环。'],
+      ],
+      options: ['DNS 服务器离线', '服务未监听目标网卡地址', '把 SSH 端口设为 443'],
+      right: 1,
+      why: '这个服务绑定了回环接口。先确认它是否应该对外服务，只在明确授权的模拟范围内修改监听条件。',
+      preset: { bind: 'loop' },
+    },
+    terms: [
+      ['回环地址', '指向自身的特殊地址。常用 127.0.0.1 或 ::1。', 'ssh'],
+      ['防火墙', '按规则允许、拒绝或丢弃网络流量的机制。'],
+      ['监听', '应用在指定的本机地址和端口上等待通信请求。', 'ssh'],
+    ],
   },
-);
-tasks.push(
-  {
-    name: '找回下一跳',
-    goal: '保持 DHCP 服务无响应并清空 ARP 缓存，让电脑成功把数据包交给网关。',
-    start: { dhcp: 'off', reply: 'no' },
-    test: (p) => p.dhcp === 'off' && p.arp === 'cold' && p.assign === 'manual' && p.reply === 'yes',
-    hint: '选择预留的静态配置，检查网关能否回答本地地址查询。',
-    why: '手动配置解决了 IP 的来源问题，ARP 应答解决了下一跳的链路地址问题。',
-  },
-  {
-    name: '保留两条备用路径',
-    goal: '保持双栈、A 和 AAAA 都启用。让 IPv6 先尝试，IPv4 先成功。',
-    start: {},
-    test: (p) =>
-      p.stack === 'dual' &&
-      p.records === 'both' &&
-      model.winner === 4 &&
-      model.steps.some((s) => s.tryIP === 6),
-    hint: '试着让 IPv6 变慢，给 IPv4 留出竞争机会。',
-    why: '客户端没有等到首选路径彻底超时，就启动了另一种地址的连接。',
-  },
-  {
-    name: '正好装满一个 IPv6 包',
-    goal: '固定 IPv6 和 1500 B 出口，调整应用数据量，让一个 IP 包恰好装满并到达目标。',
-    start: { family: '6', payload: '1500' },
-    test: (p) => p.family === '6' && p.mtu === '1500' && model.whole === 1500,
-    hint: '从 1500 中减去 40 B 的 IPv6 头和 8 B 的 UDP 头。可以用方向键微调数据量。',
-    why: '1452 B 应用数据加上两层 48 B 的头部，正好通过这个出口。',
-  },
-  {
-    name: '恰好剩下 1 跳',
-    goal: '保持目标 203.0.113.70，关闭 /25 路由，让包经过出口 B 且到达时只剩 1 个 TTL 单位。',
-    start: { ttl: '2' },
-    test: (p) =>
-      p.dest === '203.0.113.70' &&
-      p.special === 'no' &&
-      model.best?.via === '出口 B' &&
-      curr().remaining === 1,
-    hint: '出口 B 有三台路由器。初始 TTL 需要比转发节点数多 1。',
-    why: '匹配的 /24 路由接替 /25 路由，初始 TTL 为 4，转发 3 次后还剩 1。',
-  },
-  {
-    name: '恢复获授权的服务',
-    goal: '保持服务端口 8443，让授权客户端通过 VPS 网卡访问服务，并收到应用的 200 响应。',
-    start: { service: '8443', bind: 'loop', rule: 'deny' },
-    test: (p) => p.service === '8443' && curr().page,
-    hint: '依次检查目标端口、授权客户端的入站策略和服务绑定地址。',
-    why: '策略允许已授权来源，服务同时匹配地址和端口，应用才能响应。',
-  },
-);
-definitions.push(
-  ['DHCP', '自动向客户端提供地址、网关、DNS 等网络配置。'],
-  ['租约', '分配给客户端在一定时间内使用地址的约定，过期前可以续租。'],
-  ['IPv6', '使用 128 位地址的互联网协议。示例 2001:db8::1。'],
-  ['AAAA 与 A', 'AAAA 记录对应 IPv6，A 记录对应 IPv4。'],
-  ['双栈', '一台设备同时支持 IPv4 与 IPv6。'],
-  ['NDP', 'IPv6 邻居发现协议，承担邻居地址解析、路由器发现等任务。'],
-  ['SLAAC', '无状态地址自动配置，主机可结合路由器通告生成 IPv6 地址。'],
-  ['MTU', '最大传输单元，此处指单次链路传输所能容纳的最大 IP 包长度。'],
-  ['DF 与 MF', 'IPv4 分片相关标志，DF 表示禁止分片，MF 表示后面还有分片。'],
-  ['ICMP', '用于传达网络差错和控制信息，例如超时与不可达。'],
-  ['最长前缀匹配', '多条路由都匹配时，优先选择前缀更长的一条。'],
-  ['回环地址', '指向自身的特殊地址。常用 127.0.0.1 或 ::1。'],
-  ['防火墙', '按规则允许、拒绝或丢弃网络流量的机制。'],
-  ['监听', '应用在指定的本机地址和端口上等待通信请求。'],
-);
+].forEach(registerLab);
+
 Object.assign(icons, {
   router:
     '<rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 17h.5m3 0h.5M5 13V8m14 5V8M7 5q5-5 10 0M10 8q2-2 4 0"/>',
@@ -1082,7 +1337,6 @@ Object.assign(icons, {
     '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h1m-1 11h1"/>',
   moon: '<path d="M21 12A9 9 0 0 1 12 3a9 9 0 1 0 9 9Z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
-  labkit: '<path d="m3 6 9-4 9 4-9 4zm0 0v11l9 5 9-5V6M12 10v12M7 8l9-4"/>',
   note: '<path d="M5 2h14v20H5zM2 7h5m-5 5h5m-5 5h5M10 7h5m-5 5h5m-5 5h3"/>',
   undo: '<path d="M4 5v6h6M4 11a8 8 0 1 1 1 6m7-9v5l3 2"/>',
 });

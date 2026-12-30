@@ -7,24 +7,39 @@ const { open, pageOf } = require('./driver.cjs');
     const page = await pageOf(browser, 1400, 820);
     for (const [width, height] of [
       [320, 640],
+      [350, 640],
       [360, 720],
       [375, 812],
+      [379, 720],
+      [380, 780],
+      [381, 780],
       [390, 844],
       [428, 926],
       [512, 880],
+      [519, 740],
+      [520, 740],
+      [521, 740],
       [606, 744],
       [615, 782],
+      [627, 768],
+      [628, 768],
       [650, 830],
       [740, 800],
       [769, 850],
+      [770, 850],
+      [771, 850],
       [780, 1024],
       [820, 700],
+      [929, 850],
       [930, 960],
       [931, 600],
       [950, 720],
       [985, 700],
       [1024, 600],
       [1081, 750],
+      [1199, 720],
+      [1200, 720],
+      [1201, 720],
       [1221, 720],
       [1280, 720],
       [1366, 768],
@@ -34,13 +49,13 @@ const { open, pageOf } = require('./driver.cjs');
       [2560, 1440],
     ]) {
       await page.setViewportSize({ width, height });
-      const r = await page.evaluate(async () => {
+      const { warnings, count } = await page.evaluate(async () => {
         let warn = [];
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < labs.length; i++) {
           openLab(i);
           layout();
-          if (i === 1) document.querySelector('[data-case="1"]').click();
-          if (i === 6) seek(6);
+          if (labs[i].id === 'ip') document.querySelector('[data-case="1"]').click();
+          if (labs[i].id === 'ssh') seek(model.steps.length);
           await new Promise(requestAnimationFrame);
           const rect = (x) => x.getBoundingClientRect(),
             overlap = (a, b) =>
@@ -87,13 +102,13 @@ const { open, pageOf } = require('./driver.cjs');
               report('wide ' + (x.className || x.id) + ' +' + (x.scrollWidth - x.clientWidth));
           }
         }
-        return [...new Set(warn)];
+        return { warnings: [...new Set(warn)], count: labs.length };
       });
-      for (let msg of r) {
+      for (let msg of warnings) {
         if (!anomalies.has(msg)) anomalies.set(msg, []);
         anomalies.get(msg).push(width);
       }
-      cnt += 12;
+      cnt += count;
     }
     console.log(cnt, 'views');
     for (const [msg, widths] of anomalies) console.log(msg, ':', widths.join(','));

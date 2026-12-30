@@ -22,6 +22,20 @@
 
 `GET /api/v1/status` 返回服务名称和协议版本。`POST /api/v1/sync` 接收 JSON 文本，仅提供新建、读取单个空间、带版本号写入和带版本号删除。不会通过 API 返回空间列表。并发更新依赖 SQL 条件写入，旧版本返回 409。服务有请求大小、创建频率和空间数量上限。面向更多用户部署前，请按需要设置平台限流与容量监控。
 
+### 容量和闲置回收
+
+本目录的 Worker 最多保留 2048 个空间，同一滚动 60 秒内最多创建 40 个。创建和写入会刷新 `modified`，成功拉取也计为活跃，拉取带来的时间戳更新按空间合并为每天至多一次。只刷新时间戳不会增加内容版本。
+
+达到 2048 个空间后，若有新的有效创建请求且未触发频率限制，服务会根据 `modified` 选择闲置**超过 180 天**的最旧空间。恰好 180 天时仍保留。一个请求至多回收一条，按同一条 SQL 语句替换，失败时保留原记录。容量未满、配对凭据重复或触发限流时都不回收。没有可回收记录或达到频率限制时返回 `429`。本机副本不受影响，建议平时另存 JSON 备份。
+
+新库的 `schema.sql` 已包含查询索引。原有表无需重建，可选用以下语句加快闲置空间查询。
+
+```sql
+CREATE INDEX IF NOT EXISTS netlab_idle ON netlab_spaces (modified, room);
+```
+
+### 本地验证
+
 在仓库根目录运行测试。服务端 SQL 测试使用 Node.js 22.13 或更新版本内置的 SQLite。浏览器测试需要 Playwright，使用模拟端点，不访问线上数据库。
 
 ```sh
@@ -49,8 +63,21 @@ npm run test:sync
    npx wrangler deploy
    ```
 
-4. 回到仓库根目录。将 `src/cloud.js` 的 `endpoint` 与 `src/template.html` 的 `connect-src` 同步改为新服务的完整 HTTPS 地址，保留 `/api/v1/sync`。将 `src/cloud-view.js` 的 `host` 改为自己部署的实验室网址，保留尾部斜杠。同步更新服务说明、前端链接和测试中的模拟地址。
-5. 执行 `npm run build`，将生成的 `index.html` 和 `sw.js` 部署到受信任的 HTTPS 站点。请先用无私人内容的测试笔记验证两台设备的配对、离线修改、重连与删除。
+4. 回到仓库根目录，在同一个终端中设置两个公开地址并构建。例如在 PowerShell 中运行
+
+   ```powershell
+   $env:NETLAB_APP_HOST = 'https://learn.example.org/network-lab/'
+   $env:NETLAB_SYNC_ENDPOINT = 'https://sync.example.org/api/v1/sync'
+   npm run build
+   npm test
+   npm run test:worker
+   ```
+
+   `NETLAB_APP_HOST` 用于配对二维码和在线入口，支持域名、含子路径的站点或具体的 HTML 地址。站点路径会补上末尾斜杠。在上例中，Worker 的 `APP_ORIGIN` 应为 `https://learn.example.org`。`NETLAB_SYNC_ENDPOINT` 是精确的接口地址，同时用于前端请求和 CSP 的 `connect-src`。使用 HTTPS，地址中不要放用户名、令牌、查询参数或片段。仅本机联调可使用 HTTP 回环地址。
+
+5. 有 Playwright 时，在同一个终端运行 `npm run test:browser`，模拟接口会跟随构建配置。把生成的 `index.html` 和 `sw.js` 一同部署到可信站点。请先用无私人内容的测试笔记验证两台设备的配对、离线修改、重连与删除。
+
+未设置这两个变量时构建会使用原公开站点和同步接口。要恢复默认配置，打开没有这些变量的新终端并重新构建。验证与构建应使用同一组变量。
 
 ### 已有用户迁移到新服务
 

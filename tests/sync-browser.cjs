@@ -77,11 +77,17 @@ async function test(edge) {
       p.waitForFunction((s) => document.querySelector('#syncHint').textContent === s, s);
     const readNote = async (p) => p.evaluate(() => saved.notes[0]);
     await web.click('#steps button:last-child');
+    await web.evaluate(() => {
+      saved.drills[11] = true;
+      save();
+    });
     await note(web, '在线记录');
     await openSync(web);
     await web.click('[data-sync=new]');
     await waitText(web, '已同步');
     assert.equal((await disk()).progress.notes[0], '在线记录');
+    assert.equal((await disk()).progress.drills.length, 11);
+    assert.deepEqual((await disk()).progress.extraDrills, [true]);
     await close(web);
     await local.click('#tabs [data-tab="2"]');
     await local.click('[data-question="0"][data-option="2"]');
@@ -93,6 +99,7 @@ async function test(edge) {
     assert.equal(await readNote(local), '本地记录');
     assert.equal((await disk()).progress.notes[0], '在线记录');
     assert.equal(await local.evaluate(() => saved.runs[0]), 1);
+    assert.ok(await local.evaluate(() => saved.drills[11]));
     await local.click('[data-note-choice=both]');
     await waitText(local, '已同步');
     await web.waitForFunction(() => saved.notes[0].includes('本地记录'));

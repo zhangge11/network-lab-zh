@@ -3,8 +3,7 @@
 const { open, file, engines } = require('./driver.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const site = 'https://zhangge11.github.io/network-lab-zh/';
-const api = 'https://netlab-zh-sync.immensetrout16.chatgpt.site/api/v1/sync';
+const { appHost: site, syncEndpoint: api } = require('../scripts/build.cjs').build().config;
 const dataFile = path.resolve(__dirname, '../index.html');
 async function test(edge) {
   const b = await open(edge);
@@ -94,25 +93,43 @@ async function test(edge) {
         ([index, v]) => {
           saved.notes[index] = v;
           save();
+          return document.getElementById('syncHint').textContent;
         },
         [i, text],
       );
     const get = (p, i) => p.evaluate((i) => saved.notes[i], i);
+    const hint = (p) => p.textContent('#syncHint');
     await desk.goto(file);
     assert.equal(calls.length, 0);
     await desk.click('#steps button:last-child');
+    await desk.evaluate(() => {
+      saved.drills[11] = true;
+      save();
+    });
     await desk.click('.toolnav [data-do=notebook]');
     await desk.fill('#note', '离线观察 🛰️ <script>仅文本');
     await close(desk);
     await desk.click('#progress');
     await desk.click('#cloudBar');
     await click(desk, 'create');
+    assert.ok((await desk.innerText('#cloudView')).includes(new URL(api).host));
+    assert.match(await desk.innerText('#cloudView'), /180 天/);
     assert.equal(calls.length, 0);
     await click(desk, 'new');
     await desk.waitForSelector('#pairQR svg');
+    assert.equal(await hint(desk), '云端已同步');
     assert.equal(rooms.size, 1);
     const code = await desk.inputValue('#pairSecret');
     assert.equal(code.split('-').length, 8);
+    assert.ok(await desk.evaluate((host) => {
+      const expected = qrcode(0, 'M');
+      expected.addData(host + '#pair=' + document.getElementById('pairSecret').value, 'Byte');
+      expected.make();
+      const svg = expected.createSvgTag({ cellSize: 5, margin: 20, scalable: true });
+      const probe = document.createElement('div');
+      probe.innerHTML = svg;
+      return probe.innerHTML === document.getElementById('pairQR').innerHTML;
+    }, site), 'QR should point at the configured site');
     assert.ok(
       !JSON.stringify(calls).includes('离线观察') &&
         !JSON.stringify(calls).includes(code.replaceAll('-', '')),
@@ -122,6 +139,14 @@ async function test(edge) {
     await phone.goto(site + '#pair=' + code);
     assert.equal(phone.url(), site);
     assert.ok(await phone.isVisible('#pairCode'));
+    assert.equal(await phone.getAttribute('#pairCode', 'type'), 'password');
+    assert.equal(await phone.getAttribute('#pairCode', 'maxlength'), '160');
+    await phone.click('#togglePairCode');
+    assert.equal(await phone.getAttribute('#pairCode', 'type'), 'text');
+    assert.equal(await phone.textContent('#togglePairCode'), '隐藏配对码');
+    await phone.click('#togglePairCode');
+    assert.equal(await phone.getAttribute('#pairCode', 'type'), 'password');
+    assert.ok((await phone.inputValue('#pairCode')) === code);
     const prior = calls.length;
     await click(phone, 'check');
     await phone.waitForSelector('[data-cloud=accept]');
@@ -129,7 +154,9 @@ async function test(edge) {
     assert.equal(await get(phone, 0), '');
     await click(phone, 'accept');
     await synced(phone);
+    assert.equal(await hint(phone), '云端已同步');
     assert.equal(await get(phone, 0), await get(desk, 0));
+    assert.ok(await phone.evaluate(() => saved.drills[11]));
     await close(phone);
     await phone.context().setOffline(true);
     await phone.click('#tabs [data-tab="2"]');
@@ -138,7 +165,9 @@ async function test(edge) {
     await desk.context().setOffline(true);
     await edit(desk, 2, '电脑断网写入');
     assert.ok(await phone.evaluate(() => cloudSync.label() === '离线待同步'));
+    assert.equal(await hint(phone), '离线待同步');
     await desk.reload();
+    assert.equal(await hint(desk), '离线待同步');
     assert.equal(await get(desk, 2), '电脑断网写入');
     await desk.context().setOffline(false);
     await synced(desk);
@@ -167,7 +196,7 @@ async function test(edge) {
     assert.ok((await get(desk, 3)).includes('电脑版本'));
     await close(phone);
     fail = 1;
-    await edit(desk, 4, '自动重试');
+    assert.equal(await edit(desk, 4, '自动重试'), '待上传');
     await desk.waitForFunction(() => cloudSync.details().status === 'error');
     await synced(desk);
     await wake(phone);
@@ -183,15 +212,22 @@ async function test(edge) {
     await click(phone, 'leave');
     await click(phone, 'disconnect');
     await phone.waitForFunction(() => !cloudInfo);
+    assert.equal(await hint(phone), await phone.evaluate(() => progressSync.label()));
     assert.equal(await get(phone, 4), '自动重试');
     await click(phone, 'join');
     await phone.fill('#pairCode', 'bad');
     await click(phone, 'check');
     assert.match(await phone.innerText('#cloudHint'), /32/);
-    await phone.fill('#pairCode', code.toLowerCase());
+    const link = site + '#pair=' + code.toLowerCase();
+    const beforePaste = calls.length;
+    await phone.fill('#pairCode', link);
+    assert.ok((await phone.inputValue('#pairCode')) === link);
+    assert.equal(calls.length, beforePaste);
     await click(phone, 'check');
     await click(phone, 'accept');
     await synced(phone);
+    assert.equal(await hint(phone), '云端已同步');
+    assert.ok(!JSON.stringify(calls).includes('#pair='));
     await click(phone, 'remove');
     assert.ok(await phone.isDisabled('[data-cloud=delete]'));
     await phone.check('#deleteCheck');

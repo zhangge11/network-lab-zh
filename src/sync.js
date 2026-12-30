@@ -50,7 +50,7 @@ async function exchangeFile(handle, pair, local, create, active) {
       return result;
     }
     await stream.write(
-      JSON.stringify({ format: syncFormat, id: result.id, progress: result.output }),
+      JSON.stringify({ format: syncFormat, id: result.id, progress: syncPayload(result.output) }),
     );
     if (!active()) {
       await stream.abort();
@@ -101,7 +101,7 @@ const progressSync = (() => {
   };
 
   function update() {
-    if ($('syncHint')) $('syncHint').textContent = label();
+    updateSyncHint();
     if ($('syncBar')) $('syncBar').textContent = label();
     if ($('noteStatus') && $('modal').open) noteStatus();
     if ($('syncView') && $('modal').open) renderSyncView();
@@ -460,7 +460,7 @@ const progressSync = (() => {
       ${
         web
           ? `<p><strong id="cacheStatus">${offline === 'ready' ? '断网可用' : offline === 'failed' ? '缓存未就绪' : '正在准备'}</strong>　${webDetail[offline]}</p>${offline === 'failed' ? btn('cache', '重新缓存') : ''}`
-          : '<p>首次联网打开<a href="https://zhangge11.github.io/network-lab-zh/" target="_blank" rel="noopener noreferrer">在线实验室</a>，等“断网可用”后收藏网址。以后直接用书签，联网和断网共用进度。</p>'
+          : '<p>首次联网打开<a href="' + esc(netlabConfig.appHost) + '" target="_blank" rel="noopener noreferrer">在线实验室</a>，等“断网可用”后收藏网址。以后直接用书签，联网和断网共用进度。</p>'
       }
       </div>
       <section class="syncFiles">

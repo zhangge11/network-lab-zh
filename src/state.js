@@ -3,6 +3,10 @@ const key = 'network-lab.zh.2',
   legacy = 'network-lab.zh.1';
 const N = labs.length,
   Q = labs.reduce((n, l) => n + l.quiz.length, 0);
+// Historical schema sizes, independent of the current lesson groups.
+const v1Lessons = 7, firstV2Lessons = 12, legacyDrillCount = 11;
+const motionPreference = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+const reducedMotion = () => saved.reduced || !!motionPreference?.matches;
 const flags = (n) => Array(n).fill(false),
   matrix = () => labs.map((l) => flags(l.quiz.length));
 const blank = () => ({
@@ -21,13 +25,14 @@ const blank = () => ({
 function decodeSave(r) {
   const s = blank(),
     v1 = r?.format === 'NetLab.zh.v1',
-    n = v1 ? 7 : N;
+    n = v1 ? v1Lessons : r?.runs?.length;
   const vector = (a, len, fn) => Array.isArray(a) && a.length === len && a.every(fn),
     yes = (x) => typeof x === 'boolean';
   const isBits = (v, len) => vector(v, len, yes);
   const grid = (v) => vector(v, n, (a, i) => isBits(a, labs[i].quiz.length));
   if (
     !r ||
+    !Number.isInteger(n) || n > N || (!v1 && n < firstV2Lessons) ||
     (!v1 && r.format !== s.format) ||
     !Number.isInteger(r.last) ||
     r.last < 0 ||
@@ -48,15 +53,20 @@ function decodeSave(r) {
   if (!v1) {
     if (
       !grid(r.misses) ||
-      !isBits(r.drills, drills.length) ||
+      !Array.isArray(r.drills) || r.drills.length < legacyDrillCount ||
+      r.drills.length > drills.length || !r.drills.every(yes) ||
       !vector(r.notes, n, (v) => typeof v === 'string' && v.length <= 2000) ||
       !yes(r.dark) ||
       !yes(r.reduced)
     )
       return null;
-    s.misses = r.misses.map((v) => [...v]);
-    s.notes = [...r.notes];
-    s.drills = [...r.drills];
+    // The catalog is append-only. Fill new lessons with their own blank rows.
+    for (let i = 0; i < n; i++) {
+      s.misses[i] = [...r.misses[i]];
+      s.notes[i] = r.notes[i];
+    }
+    // v2.2.0 stored eleven cases. Keep all previous IDs, including the sync merge base.
+    s.drills = s.drills.map((_, i) => r.drills[i] ?? false);
     s.dark = r.dark;
     s.reduced = r.reduced;
   }
@@ -68,10 +78,11 @@ let saved = blank(),
   pairing = null,
   cloudInfo = null,
   localRaw = null;
+saved.dark = !!globalThis.matchMedia?.('(prefers-color-scheme: dark)')?.matches;
 try {
   localRaw = localStorage.getItem(key);
   const raw = localRaw ?? localStorage.getItem(legacy);
-  if (raw) {
+  if (raw !== null) {
     const data = JSON.parse(raw);
     const restored = decodeSave(data);
     if (restored) {
@@ -179,9 +190,29 @@ function learning(s) {
   const { last, tasks, runs, correct, misses, notes, drills } = s;
   return { last, tasks, runs, correct, misses, notes, drills };
 }
+// v2.2.0 requires exactly 11 flags and ignores unknown fields. Keep that wire format
+// readable on older devices. In-memory state, local saves and backups use all flags.
+function syncPayload(s) {
+  const data = learning(s);
+  const extra = data.drills.slice(legacyDrillCount);
+  data.drills = data.drills.slice(0, legacyDrillCount);
+  if (extra.some(Boolean)) data.extraDrills = extra;
+  return data;
+}
 function decodeLearning(x) {
   if (!x || typeof x !== 'object') return null;
-  const s = decodeSave({ ...blank(), ...learning(x) });
+  const data = learning(x);
+  if (Object.hasOwn(x, 'extraDrills')) {
+    if (
+      !Array.isArray(data.drills) ||
+      data.drills.length !== legacyDrillCount ||
+      !Array.isArray(x.extraDrills) ||
+      !x.extraDrills.length || x.extraDrills.length > drills.length - legacyDrillCount
+    )
+      return null;
+    data.drills = data.drills.concat(x.extraDrills);
+  }
+  const s = decodeSave({ ...blank(), ...data });
   return s && learning(s);
 }
 function readPair(p) {
@@ -201,7 +232,8 @@ function syncDocument(text) {
 function joinLearning(base, here, there) {
   const joined = decodeLearning(here);
   const either = (left, right) => left.map((v, i) => v || right[i]);
-  for (const k of ['tasks', 'drills']) joined[k] = either(here[k], there[k]);
+  joined.tasks = either(here.tasks, there.tasks);
+  joined.drills = joined.drills.map((v, i) => v || there.drills[i] === true);
   joined.runs = here.runs.map((n, i) => Math.max(n, there.runs[i]));
   joined.correct = here.correct.map((v, i) => either(v, there.correct[i]));
   joined.misses = here.misses.map((row, i) =>

@@ -42,8 +42,6 @@ const icons = {
     '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.5"/>',
   downfile: '<path d="M12 2v13M7 10l5 5 5-5M3 16v5h18v-5"/>',
   upfile: '<path d="M12 16V3M7 8l5-5 5 5M3 16v5h18v-5"/>',
-  sliders:
-    '<path d="M3 6h4M11 6h10M3 18h10M17 18h4"/><circle cx="9" cy="6" r="2.2"/><circle cx="15" cy="18" r="2.2"/>',
 };
 function ico(name, sz = 18) {
   return (

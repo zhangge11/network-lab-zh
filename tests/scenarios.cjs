@@ -35,6 +35,10 @@ async function main(edge) {
     await $('#f-domain').fill('my.lab.example');
     await click('#single');
     await has('.trace', /my.lab.example/);
+    await $('#single').focus();
+    await p.keyboard.press('ArrowRight');
+    await phase(/解析网址/);
+    await $('#main').focus();
     await p.keyboard.press('ArrowRight');
     await phase(/查询递归/);
     await p.keyboard.press('ArrowLeft');

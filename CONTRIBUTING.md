@@ -10,7 +10,7 @@
 | `src/graphics.js`、`src/scene.js` | 设备 SVG、连接路径和动画 |
 | `src/models.js`、`src/course.js` | 基础实验模型、课程和题库 |
 | `src/advanced.js`、`src/observations.js` | 进阶模型、参数、题目和观察面板 |
-| `src/widgets.js`、`src/terminal.js` | 交互组件、挑战和只读终端示例 |
+| `src/widgets.js`、`src/terminal.js` | 交互组件、挑战执行与只读终端示例 |
 | `src/study.js`、`src/state.js` | 排障、自测、笔记、导出和旧记录迁移 |
 | `src/sync.js`、`src/state.js` | 文件授权、变更合并、同步状态和冲突选择 |
 | `src/cloud.js`、`src/cloud-crypto.js`、`src/cloud-view.js` | 云同步队列、浏览器加密与配对界面 |
@@ -18,7 +18,7 @@
 | `vendor/` | 内置二维码生成库和许可证 |
 | `src/worker.js` | 同一网址离线打开、页面版本校验和缓存修复 |
 | `src/app.js` | 播放控制、导航、对话框和事件 |
-| `scripts/build.cjs` | 按模块顺序生成根目录的 `index.html` 和 `sw.js` |
+| `scripts/build.cjs`、`scripts/compact.cjs` | 注入站点与同步配置，精简源码，生成 `index.html` 和 `sw.js` |
 | `tests/` | 模型和浏览器回归测试 |
 
 修改 `src/` 后运行 `npm run build`，并提交更新后的 `index.html` 和 `sw.js`。不要直接改生成文件。为保证单文件离线使用，所有实验图形、字体和脚本都应来自页面内资源或系统字体。只有 HTTP(S) 页面会注册离线缓存脚本。不要把真实网络访问或命令执行接入教学终端。
@@ -45,6 +45,14 @@ npm run test:browser
 可用 `npm run test:sync` 单独测试同步。浏览器测试会临时使用本机回环地址提供静态文件，检查断网、缓存修复与标签页同步。在无界面浏览器中，测试替代系统文件选择框，通过浏览器私有文件系统的真实写入流、IndexedDB 及测试适配器验证两端同步。人工复核时请仅使用测试文件，按[配对步骤](docs/guide.md#自动同步)检查系统授权提示。
 
 ## 新实验约定
+
+课程按注册顺序写入旧版存档。新增实验时，在 `src/advanced.js` 末尾调用一次 `registerLab({...})`，或在该模块的注册数组末尾追加一个对象。即使加入基础组，也要在已有记录之后追加。侧栏按 `group` 过滤，编号与存档位置仍由顺序决定。
+
+- 参考已有实验填写唯一的 `id`、`group`（`basic` 或 `advanced`）、`name`、`icon`、`desc`、`model`、`params`、`cases`、`quiz` 等字段。在同一对象中提供 `task`、`drill` 和 `terms`。术语按所属实验自动生成链接，其他关联课用字符串 ID 指定。
+- 旧案例的 `drill.slot` 是历史存档位置，不能按界面顺序重排。新案例省略 `slot`，自动追加。载入旧记录时，新增的实验与排障项从空白进度开始。
+- `layout` 可提供小屏坐标 `mobile`、画布类型 `stage`、动态副标题 `subtitle` 和图表 `plot`。用 `isDisabled(paramId, params)` 控制参数可用性。
+- 默认 `readMetrics(model, idx, params)` 复制模型的读数后调用可选的 `measure(values, context)`。后者能取得当前步骤 `step`、已执行步骤 `seen` 和事件判断 `has`。也可覆盖 `readMetrics` 返回整组读数。`renderExtra({ panel, model, idx, params, step, errors })` 负责附加观察面板。
+- `tests/registration-test.cjs` 用临时的第 13 课验证注册和存档迁移。新增实际课程时同步更新测试里的课程数量、题目与挑战场景。
 
 1. 为每个步骤提供标题、解释、报文或状态、模拟时长和拓扑路径。反向边使用减号前缀，连续边应首尾相接。
 2. 明确模型假设，至少给出一个对照场景、一个可解释的失败场景和相应测试。确保界面不会把未来结果提前显示为已发生。

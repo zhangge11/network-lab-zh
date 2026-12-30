@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src https://netlab-zh-sync.immensetrout16.chatgpt.site/api/v1/sync; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src __NETLAB_SYNC_ENDPOINT__; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>网络实验室 · 交互式计算机网络入门</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%232662ed'/%3E%3Cpath d='M20 8 8 29h24z' fill='none' stroke='white' stroke-width='3'/%3E%3Cg fill='white'%3E%3Ccircle cx='20' cy='9' r='5'/%3E%3Ccircle cx='8' cy='29' r='5'/%3E%3Ccircle cx='32' cy='29' r='5'/%3E%3C/g%3E%3C/svg%3E">
 <style>/*style*/</style>
@@ -14,9 +14,14 @@
 <button id="veil" data-do="menu" aria-label="关闭导航"></button>
 <aside id="sidebar">
   <div class="brand"><span class="mark"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 6.5 6.5 26h23z" fill="none" stroke="white" stroke-width="2.5"/><g fill="white" stroke="#2b64ef" stroke-width="1.6"><circle cx="18" cy="7" r="5.2"/><circle cx="6.5" cy="26" r="5.2"/><circle cx="29.5" cy="26" r="5.2"/></g></svg></span><span>网络实验室</span><button class="plain mobile" data-do="menu" aria-label="关闭" data-icon="x"></button></div>
-  <div class="courseSwitch" aria-label="课程分组"><button data-group="0">基础 <span>7</span></button><button data-group="1">进阶 <span>5</span></button></div>
+  <div class="courseSwitch" aria-label="课程分组"><button data-group="0">基础 <span></span></button><button data-group="1">进阶 <span></span></button></div>
   <nav id="labs" aria-label="实验目录"></nav>
-  <div class="toolnav"><button data-icon="target" data-do="clinic">排障训练</button><button data-icon="undo" data-do="practice">错题与自测<span id="wrongTotal"></span></button><button data-icon="note" data-do="notebook">笔记与报告</button></div>
+  <div class="toolnav">
+    <button data-icon="target" data-do="clinic">排障训练</button>
+    <button data-icon="undo" data-do="practice">错题与自测<span id="wrongTotal"></span></button>
+    <button data-icon="note" data-do="notebook">笔记与报告</button>
+    <button id="cloudSide" data-icon="cloud" data-do="cloud">云同步</button>
+  </div>
   <div class="sidefoot"><button data-do="progress" id="progress"></button><div class="sidehelp"><button class="plain" data-do="guide" data-icon="help">使用指南</button><button class="plain" data-do="terms" data-icon="book">术语表</button></div></div>
 </aside>
 <main id="main" tabindex="-1">
@@ -25,6 +30,7 @@
   <div class="links"><button class="plain offline" data-do="sync" title="实验在本地模拟，点击查看离线使用和同步设置" aria-label="离线使用与自动同步"><i></i>离线模拟</button><span class="divider"></span><button class="plain" data-do="terms" data-icon="book">术语表</button><button class="plain" data-do="guide" data-icon="help">使用指南</button><button id="cloudTop" class="plain" data-do="cloud" data-icon="cloud" title="手机与电脑云同步" aria-label="云同步"><span>云同步</span></button><button class="plain themeButton" data-do="theme" aria-label="切换明暗"></button></div>
  </header>
  <p id="subtitle"></p>
+ <section id="reproBar" aria-label="排障案例复现" hidden></section>
  <section id="mission" hidden></section>
  <section class="bench panel" aria-label="网络模拟器">
    <div id="settings"></div>
@@ -33,7 +39,6 @@
      <div class="status" role="status" aria-atomic="true"><span id="phase"></span><span id="clock" title="累计模拟用时"></span></div>
      <button class="expand" data-do="expand" title="放大实验" aria-label="放大实验"></button>
      <div id="scene"></div>
-     <div id="annotation" hidden></div>
    </div>
    <div id="controls">
     <button class="primary" id="play" data-do="play"></button>
@@ -42,13 +47,22 @@
     <div class="scrub"><input type="range" min="0" max="10" value="0" id="timeline" aria-label="定位到实验步骤"><span id="count"></span></div>
     <label class="speed"><select id="speed" aria-label="播放速度"><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option><option value="2">2.0×</option><option value="3">3.0×</option></select><span data-icon="down"></span></label>
    </div>
+   <section id="annotation" aria-label="实时状态检查器" hidden>
+     <div class="inspectHead"><h3><span data-icon="activity"></span>实时状态检查器</h3><b id="deviceTitle"></b><button class="plain" data-icon="x" aria-label="关闭状态检查器" data-do="hide"></button></div>
+     <p id="deviceIntro"></p>
+     <div aria-live="polite" aria-atomic="true"><div id="deviceStep"></div><dl id="deviceFields"></dl></div>
+   </section>
    <div id="focusInfo"></div>
  </section>
  <div id="extras"></div>
  <div class="lower">
   <section class="panel insight">
-    <div id="tabs" role="tablist" aria-label="学习内容"></div>
-    <div id="pane" role="tabpanel"></div>
+    <div id="tabs" role="tablist" aria-label="学习内容">
+      <button id="tab-observation" role="tab" aria-controls="pane" aria-selected="true" data-tab="0" data-icon="activity">现象观察</button>
+      <button id="tab-concepts" role="tab" aria-controls="pane" aria-selected="false" tabindex="-1" data-tab="1" data-icon="bulb">原理讲解</button>
+      <button id="tab-quiz" role="tab" aria-controls="pane" aria-selected="false" tabindex="-1" data-tab="2" data-icon="quiz">随堂练习<span id="quizCount"></span></button>
+    </div>
+    <div id="pane" role="tabpanel" aria-labelledby="tab-observation" tabindex="0"></div>
   </section>
   <section class="panel procedure"><div class="procedureHead"><span data-icon="list">实验步骤</span><span id="stepTotal"></span><button class="plain traceLink" data-do="inspect" title="筛选报文与事件">明细</button></div><div id="steps"></div></section>
  </div>
