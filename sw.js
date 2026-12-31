@@ -1,68 +1,98 @@
-// The downloaded HTML never registers this worker. Limit offline navigation to this project.
+// This worker only serves the public app files in this exact registration scope.
 'use strict';
-const revision = '0eaa4b57bb253d8b687448b84513e056f8000eb6956dde110954da32cc185878';
+const buildId = 'ca91ff3da84af5093cf7a0f8484b412101399482156cb501f98710635199b788';
+const files = {
+  "index.html": "bddf244f785c9d7c124606c0cc226c5e96fede7a52ebf6072b24dff12d87c2a6",
+  "manifest.webmanifest": "7bbbbccdcbb9e859f33fa3bc31d942b90dba26e0d50268633aa9bb85b3c558a5",
+  "icons/app-192.png": "17fa3ec75912fb890f9c42528515c93ce4aa8711aee12fbf9b2cc31d8766ba34",
+  "icons/app-512.png": "41ea6f6082f1ad939707614cd68b130f3782fe9dc6b58899b523949f342c652a",
+  "icons/maskable-512.png": "2c412a25ef58e1fa475131c5be8b4556378642b7ea8cc7b48c888f848a44f4f4",
+  "icons/apple-touch-icon.png": "121acbd3f25c2b786ab154c2cb50a5e69b9d16ef7d8fcd33362ac4be8a3af96a"
+};
 const root = self.registration.scope;
 const entry = new URL('index.html', root).href;
 const prefix = 'netlab.zh:' + root + ':';
-const current = prefix + revision;
+const current = prefix + files['index.html'];
+const assets = new Map(Object.entries(files).map(([path, hash]) => [new URL(path, root).href, hash]));
 
-// Never replace a working offline copy with an error page or a partially deployed build.
-async function cachePage() {
-  const response = await fetch(entry, {
-    cache: 'no-store',
-    redirect: 'error',
-    credentials: 'omit',
+async function checked(url, signal) {
+  const response = await fetch(url, {
+    cache: 'no-store', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', signal,
   });
-  if (!response.ok) throw new Error('页面暂不可用');
+  if (response.status !== 200 || (url === entry && !/^text\/html\b/i.test(response.headers.get('content-type'))))
+    throw Error('资源暂不可用');
   const digest = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
   const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-  if (hash !== revision) throw new Error('页面仍在更新，暂时保留旧版');
-  const cache = await caches.open(current);
-  await cache.put(entry, response);
+  if (hash !== assets.get(url)) throw Error('资源仍在发布，暂时保留旧版');
+  return [url, response];
 }
-self.addEventListener('install', (event) => {
-  event.waitUntil(cachePage().then(() => self.skipWaiting()));
-});
 
-// An evicted cache can be restored even if the worker script has not changed.
-self.addEventListener('message', (event) => {
-  if (event.data !== 'check-netlab-cache' || !event.ports[0]) return;
-  const port = event.ports[0];
-  event.waitUntil(
-    (async () => {
-      try {
-        if (!(await caches.match(entry, { cacheName: current }))) await cachePage();
-        port.postMessage(true);
-      } catch {
-        port.postMessage(false);
-      }
-    })(),
-  );
+async function populate(urls) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    // Verify the entire batch before writing anything. A partial rollout must not evict a working cache.
+    const resources = await Promise.all(urls.map((url) => checked(url, controller.signal)));
+    const cache = await caches.open(current);
+    for (const [url, response] of resources) await cache.put(url, response);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    try {
+      await populate([...assets.keys()]);
+    } catch (error) {
+      await caches.delete(current);
+      throw error;
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    (async () => {
-      const keys = await caches.keys();
-      await Promise.all(
-        keys.filter((k) => k.startsWith(prefix) && k !== current).map((k) => caches.delete(k)),
-      );
-      await self.clients.claim();
-    })(),
-  );
+  event.waitUntil((async () => {
+    await self.clients.claim();
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.startsWith(prefix) && k !== current).map((k) => caches.delete(k)));
+  })());
+});
+
+// Repair missing resources without touching learning records, cloud credentials or other apps.
+let repairing;
+async function ensureCache(online) {
+  const cache = await caches.open(current);
+  const missing = [];
+  for (const url of assets.keys()) {
+    if (!(await cache.match(url))) missing.push(url);
+  }
+  if (!missing.length) return true;
+  if (!online) return false;
+  if (!repairing) repairing = populate(missing).finally(() => { repairing = null; });
+  await repairing;
+  return true;
+}
+self.addEventListener('message', (event) => {
+  const legacy = event.data === 'check-netlab-cache';
+  if ((!legacy && event.data?.type !== 'netlab-status') || !event.ports[0]) return;
+  event.waitUntil((async () => {
+    const ready = await ensureCache(legacy || event.data.online === true).catch(() => false);
+    event.ports[0].postMessage(legacy ? ready : { buildId, ready });
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
-  const r = event.request;
-  if (r.mode !== 'navigate' || r.method !== 'GET') return;
-  const url = new URL(r.url);
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
   url.search = url.hash = '';
-  if (url.href !== root && url.href !== entry) return;
-  event.respondWith(
-    (async () => {
-      const page = await caches.match(entry, { cacheName: current });
-      if (page) return page;
-      return fetch(r);
-    })(),
-  );
+  const page = url.href === root || url.href === entry;
+  if (page ? request.mode !== 'navigate' : !assets.has(url.href)) return;
+  const target = page ? entry : url.href;
+  event.respondWith((async () => {
+    const hit = await caches.match(target, { cacheName: current }).catch(() => null);
+    return hit || fetch(request);
+  })());
 });

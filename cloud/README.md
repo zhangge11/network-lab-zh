@@ -75,7 +75,7 @@ npm run test:sync
 
    `NETLAB_APP_HOST` 用于配对二维码和在线入口，支持域名、含子路径的站点或具体的 HTML 地址。站点路径会补上末尾斜杠。在上例中，Worker 的 `APP_ORIGIN` 应为 `https://learn.example.org`。`NETLAB_SYNC_ENDPOINT` 是精确的接口地址，同时用于前端请求和 CSP 的 `connect-src`。使用 HTTPS，地址中不要放用户名、令牌、查询参数或片段。仅本机联调可使用 HTTP 回环地址。
 
-5. 有 Playwright 时，在同一个终端运行 `npm run test:browser`，模拟接口会跟随构建配置。把生成的 `index.html` 和 `sw.js` 一同部署到可信站点。请先用无私人内容的测试笔记验证两台设备的配对、离线修改、重连与删除。
+5. 有 Playwright 时，在同一个终端运行 `npm run test:browser`，模拟接口会跟随构建配置。把生成的 `index.html`、`manifest.webmanifest`、`sw.js` 和完整的 `icons/` 一同部署到可信 HTTPS 站点。安装清单的应用标识按 `NETLAB_APP_HOST` 所在目录生成，目录首页应指向 `index.html`。保留构建产物原始字节，避免托管平台再次压缩改写源码导致离线校验失败。请先用无私人内容的测试笔记验证两台设备的配对、离线修改、重连与删除。
 
 未设置这两个变量时构建会使用原公开站点和同步接口。要恢复默认配置，打开没有这些变量的新终端并重新构建。验证与构建应使用同一组变量。
 

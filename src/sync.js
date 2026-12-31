@@ -320,61 +320,6 @@ const progressSync = (() => {
     schedule(0);
   }
 
-  // Cache the exact application, never the user's records. No worker is requested from file://.
-  async function prepareOffline() {
-    if (!web) return;
-    try {
-      if (!navigator.serviceWorker || !window.caches) throw Error();
-      const root = new URL('./', location.href).href;
-      const existing = async () => {
-        const registration = await navigator.serviceWorker.getRegistration(root);
-        if (!registration?.active || registration.scope !== root) return false;
-        const names = await caches.keys();
-        for (const name of names) {
-          if (
-            name.startsWith('netlab.zh:' + root + ':') &&
-            (await caches.match(new URL('index.html', root).href, { cacheName: name }))
-          )
-            return true;
-        }
-        return false;
-      };
-      if (await existing()) {
-        offline = 'ready';
-        update();
-      }
-      const reg = await navigator.serviceWorker.register('./sw.js', {
-        scope: './',
-        updateViaCache: 'none',
-      });
-      if (!reg.active) {
-        await Promise.race([
-          navigator.serviceWorker.ready,
-          new Promise((_, reject) => setTimeout(reject, 20000)),
-        ]);
-      }
-      if (!(await existing())) {
-        if (!reg.active || reg.scope !== root) throw Error();
-        const restored = await new Promise((resolve) => {
-          const channel = new MessageChannel();
-          const finish = (ok) => {
-            clearTimeout(timeout);
-            channel.port1.close();
-            resolve(ok);
-          };
-          const timeout = setTimeout(() => finish(false), 15000);
-          channel.port1.onmessage = (e) => finish(e.data === true);
-          reg.active.postMessage('check-netlab-cache', [channel.port2]);
-        });
-        if (!restored) throw Error();
-      }
-      offline = 'ready';
-    } catch {
-      if (offline !== 'ready') offline = 'failed';
-    }
-    update();
-  }
-
   function start() {
     for (const type of ['pointerdown', 'input', 'keydown']) {
       document.addEventListener(
@@ -399,14 +344,15 @@ const progressSync = (() => {
       if (!document.hidden) wake();
       else if (state === 'pending') run();
     });
-    window.addEventListener('online', () => {
-      if (offline === 'failed') prepareOffline();
-    });
     setInterval(() => {
       if (handle && !document.hidden && state === 'ok' && !busy) schedule(0);
     }, 4000);
     restore();
-    prepareOffline();
+    labApp.start((status) => {
+      if (status === offline) return;
+      offline = status;
+      update();
+    });
   }
 
   function open() {
@@ -420,7 +366,7 @@ const progressSync = (() => {
       `<button class="${style}" data-sync="${action}" ${busy && state === 'working' ? 'disabled' : ''}>${text}</button>`;
     const webDetail = {
       preparing: '正在保存网页，请先保持联网，等到显示“断网可用”再离线。',
-      ready: '收藏当前网址。断网后用同一浏览器、同一用户配置打开这个书签，进度和笔记会自动延续。',
+      ready: '可安装到桌面，或用同一浏览器的书签继续学习。安装后先从新图标联网打开一次，确认缓存就绪。',
       failed: '暂未完成缓存。请联网重试，或使用下载的单文件版。隐私窗口可能无法保留记录。',
     };
     const needsHelp = state === 'permission' || state === 'missing' || error || !canSave;
@@ -462,7 +408,7 @@ const progressSync = (() => {
           ? `<p><strong id="cacheStatus">${offline === 'ready' ? '断网可用' : offline === 'failed' ? '缓存未就绪' : '正在准备'}</strong>　${webDetail[offline]}</p>${offline === 'failed' ? btn('cache', '重新缓存') : ''}`
           : '<p>首次联网打开<a href="' + esc(netlabConfig.appHost) + '" target="_blank" rel="noopener noreferrer">在线实验室</a>，等“断网可用”后收藏网址。以后直接用书签，联网和断网共用进度。</p>'
       }
-      </div>
+      <button class="outline" data-do="install">${ico('install', 16)}安装与更新</button></div>
       <section class="syncFiles">
       <div class="syncTitle">${ico('file', 20)}<h3>与本地 HTML 同步</h3>
       <strong id="linkStatus" role="status" class="${needsHelp ? 'warn' : ''}">${!pairing && !needsHelp && state !== 'working' ? '未连接' : esc(label())}</strong></div>
@@ -492,7 +438,7 @@ const progressSync = (() => {
     if (action === 'cache') {
       offline = 'preparing';
       update();
-      prepareOffline();
+      labApp.check(true);
     } else if (action === 'disconnect') disconnect();
     else if (action) run(action);
     else if (button.dataset.noteChoice) resolveNote(+button.dataset.idx, button.dataset.noteChoice);

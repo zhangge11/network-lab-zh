@@ -2,4 +2,5 @@
 *.png binary
 index.html linguist-generated=true
 sw.js linguist-generated=true
+manifest.webmanifest linguist-generated=true
 vendor/qrcode.js linguist-vendored=true

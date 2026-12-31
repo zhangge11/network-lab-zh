@@ -1,4 +1,5 @@
 const icons = {
+  install: '<rect x="2.5" y="3" width="19" height="14" rx="2.4"/><path d="M12 6v7m-3-3 3 3 3-3m-3 7v4m-4 0h8"/>',
   globe:
     '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.1" ry="9.5"/><path d="M3 12h18M4.6 6.7q7.4 3 14.8 0M4.6 17.3q7.4-3 14.8 0"/>',
   route:

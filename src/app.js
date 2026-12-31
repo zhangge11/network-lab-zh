@@ -59,6 +59,8 @@ function updateSyncHint() {
   hint.title = cloudInfo ? '云同步 · ' + label : label;
 }
 function nav() {
+  if (cloudInfo || pairing || saved.runs.some(Boolean) || saved.notes.some(Boolean))
+    $('appRestore').hidden = true;
   document.querySelectorAll('[data-group]').forEach((b) => {
     const id = courseGroups[+b.dataset.group];
     b.setAttribute('aria-pressed', String(id === group));
@@ -593,7 +595,8 @@ function runCmd(v) {
 function guide() {
   modal(
     '使用指南',
-    `<div class="guide"><div class="strip">网络实验室 2.3　·　${N} 个实验，${Q} 道练习，${drills.length} 个排障案例。</div>
+    `<div class="guide"><div class="strip">网络实验室 ${esc(netlabConfig.version)}　·　${N} 个实验，${Q} 道练习，${drills.length} 个排障案例。</div>
+ <h3>安装到手机或电脑</h3><p>从在线版侧栏打开“安装到桌面”。安装后从新图标联网打开一次，等到“断网可用”再离线。联网会自动检查更新，新版下次打开生效。若应用与浏览器存档独立，请连接原云空间或从学习记录导入备份。</p><button class="outline" data-do="install">安装与更新</button>
  <h3>第一次使用</h3><p>从实验 01 开始。先按“开始实验”看完整过程，再用“单步”慢慢观察。点击任意设备，在播放条下方打开实时状态检查器。切换步骤可看该步对应的设备状态，回退时状态也会还原。再次点击该设备或按 Esc 关闭检查器。</p>
  <h3>跟着数据包看变化</h3><p>在实验 03 打开“泳道时序图”，试着丢掉第 2 包，点击丢包、重传与确认三行，对照接收端的 Ack。实验 10 中点击分片表的一行，就能回看该片的转发和以太网帧长。</p>
  <h3>改变条件，比较结果</h3><p>修改参数会回到起点。“重置”保留当前参数，“恢复默认”恢复本实验的初始条件。下方“试一试”会按预设重新设置本轮参数。实验 05 完成一轮后可以锁定对比基线，再改带宽和延迟。虚线代表基线，刷新页面或解除锁定后恢复默认对比方式。</p>
@@ -876,6 +879,12 @@ document.addEventListener('click', (e) => {
     },
     menu: () => document.body.classList.toggle('menu-open'),
     close: () => $('modal').close(),
+    install: labApp.open,
+    installNow: labApp.install,
+    checkApp: () => labApp.check(true),
+    useUpdate: labApp.useUpdate,
+    skipUpdate: labApp.dismiss,
+    skipRestore: () => { $('appRestore').hidden = true; },
     sync: progressSync.open,
     cloud: () => cloudView.open(),
     export: exportProgress,
@@ -894,6 +903,7 @@ document.addEventListener('click', (e) => {
         speedBaseline = null;
         persistLocal();
         save();
+        $('appRestore').hidden = true;
         $('modal').close();
         openLab(saved.last);
         toast('学习记录已更新');

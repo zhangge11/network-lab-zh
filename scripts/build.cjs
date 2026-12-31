@@ -6,6 +6,7 @@ const { createHash } = require('node:crypto');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n?/g, '\n').trimEnd();
+const sha = (body) => createHash('sha256').update(body).digest('hex');
 const modules = [
   'graphics',
   'models',
@@ -16,6 +17,7 @@ const modules = [
   'observations',
   'study',
   'state',
+  'pwa',
   'sync',
   'cloud-crypto',
   'cloud',
@@ -54,7 +56,17 @@ function build({ dev = false, env = process.env } = {}) {
   const config = {
     syncEndpoint: publicUrl('NETLAB_SYNC_ENDPOINT', env),
     appHost: publicUrl('NETLAB_APP_HOST', env),
+    version: JSON.parse(read('package.json')).version,
   };
+  const manifestData = JSON.parse(read('src/manifest.webmanifest'));
+  // Manifest id is resolved against the origin. Give each Pages project its own stable path.
+  manifestData.id = new URL('./', config.appHost).pathname;
+  const manifest = JSON.stringify(manifestData, null, 2) + '\n';
+  const assets = { 'manifest.webmanifest': sha(manifest) };
+  for (const name of [...manifestData.icons.map((icon) => icon.src), 'icons/apple-touch-icon.png']) {
+    if (!/^icons\/[a-z0-9-]+\.png$/.test(name)) throw Error('Invalid app icon path');
+    assets[name] = sha(fs.readFileSync(path.join(root, name)));
+  }
   const script = (file) => {
     const code = read(file);
     return dev ? '// ' + file + '\n' + code : compactScript(code);
@@ -63,6 +75,7 @@ function build({ dev = false, env = process.env } = {}) {
     '/* qrcode-generator 2.0.4\n' + read('vendor/qrcode-LICENSE.txt') + '\n*/',
     script('vendor/qrcode.js'),
     'const netlabConfig = Object.freeze(' + JSON.stringify(config) + ');',
+    'const netlabBuild = "__NETLAB_BUILD__";',
     ...modules.map((name) => script('src/' + name + '.js')),
   ].join(dev ? '\n\n' : '\n');
   const style = read('src/style.css');
@@ -73,21 +86,28 @@ function build({ dev = false, env = process.env } = {}) {
   }
   if (/<\/script\b/i.test(js) || /<\/style\b/i.test(css)) throw new Error('Unexpected closing tag in source');
   new Script('"use strict";\n' + js);
-  const html = template
+  const source = template
     .replace('<!doctype html>', () => '<!doctype html>\n<!--\n' + read('LICENSE') + '\n-->')
     .replace('__NETLAB_SYNC_ENDPOINT__', () => config.syncEndpoint)
     .replace('/*style*/', () => css)
     .replace('/*app*/', () => js) + '\n';
-  const revision = createHash('sha256').update(html).digest('hex');
-  const sw = read('src/worker.js').replace('__REVISION__', revision) + '\n';
-  return { html, sw, config };
+  // A worker-only or icon-only change must also get its own cache. Hash the page
+  // template first, then calculate the digest of the actual bytes we will serve.
+  const worker = read('src/worker.js');
+  const buildId = sha(JSON.stringify([source, worker, assets]));
+  const html = source.replace('__NETLAB_BUILD__', buildId);
+  const files = { 'index.html': sha(html), ...assets };
+  const sw = worker.replace('__NETLAB_BUILD__', buildId)
+    .replace('__NETLAB_FILES__', JSON.stringify(files, null, 2)) + '\n';
+  new Script(sw);
+  return { html, sw, manifest, config, files, buildId };
 }
 
 function main(args) {
   if (args.some((arg) => !['--dev', '--check'].includes(arg)))
     throw new Error('Usage: node scripts/build.cjs [--dev] [--check]');
-  const { html, sw } = build({ dev: args.includes('--dev') });
-  for (const [file, body] of [['index.html', html], ['sw.js', sw]]) {
+  const { html, sw, manifest } = build({ dev: args.includes('--dev') });
+  for (const [file, body] of [['index.html', html], ['manifest.webmanifest', manifest], ['sw.js', sw]]) {
     const dest = path.join(root, file);
     if (args.includes('--check')) {
       if (body !== fs.readFileSync(dest, 'utf8').replace(/\r\n?/g, '\n'))

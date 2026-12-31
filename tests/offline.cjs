@@ -4,26 +4,38 @@ const fs = require('node:fs'),
   path = require('node:path');
 const assert = require('node:assert/strict');
 const { open, engines } = require('./driver.cjs');
+const { build } = require('../scripts/build.cjs');
+const root = path.resolve(__dirname, '..');
+const base = '/network-lab-zh/';
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.js': 'application/javascript',
+  '.png': 'image/png',
+};
+const paths = new Set(['', 'sw.js', ...Object.keys(build().files)].map((p) => base + p));
 async function fixture() {
   const history = [];
+  const overrides = new Map();
   const server = http.createServer((req, res) => {
     history.push({ method: req.method, url: req.url });
     const pathname = req.url.split('?')[0];
-    if (!['/lab/', '/lab/index.html', '/lab/sw.js'].includes(pathname)) {
+    if (!paths.has(pathname)) {
       res.writeHead(404);
       res.end('unknown');
       return;
     }
-    const js = pathname.endsWith('.js');
+    const file = pathname.slice(base.length) || 'index.html';
     res.writeHead(200, {
-      'content-type': js ? 'application/javascript' : 'text/html; charset=utf-8',
+      'content-type': types[path.extname(file)],
       'cache-control': 'no-store',
     });
-    res.end(fs.readFileSync(path.join(__dirname, '..', js ? 'sw.js' : 'index.html')));
+    res.end(overrides.get(file) ?? fs.readFileSync(path.join(root, file)));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   return {
-    url: 'http://127.0.0.1:' + server.address().port + '/lab/',
+    url: 'http://127.0.0.1:' + server.address().port + base,
+    overrides,
     history,
     close: () => {
       server.close();
@@ -101,7 +113,7 @@ async function test(edge) {
       server.history.every(
         (r) =>
           r.method === 'GET' &&
-          ['/lab/', '/lab/index.html', '/lab/sw.js'].includes(r.url.split('?')[0]),
+          paths.has(r.url.split('?')[0]),
       ),
     );
     console.log(

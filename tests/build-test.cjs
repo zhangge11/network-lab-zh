@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { createHash } = require('node:crypto');
 const vm = require('node:vm');
+const path = require('node:path');
 const { build } = require('../scripts/build.cjs');
 const { compactScript, compactStyle } = require('../scripts/compact.cjs');
 const qrcode = require('../vendor/qrcode.js');
@@ -24,8 +25,32 @@ assert.ok(!custom.html.includes(original.config.appHost));
 assert.ok(!custom.html.includes(original.config.syncEndpoint));
 assert.equal(build({ env: { NETLAB_APP_HOST: 'http://localhost:8080/test.html' } }).config.appHost,
   'http://localhost:8080/test.html');
-for (const { html, sw, config } of [original, debug, custom]) {
+for (const { html, sw, config, manifest, files, buildId } of [original, debug, custom]) {
   assert.ok(sw.includes(sha(html)));
+  assert.equal(files['index.html'], sha(html));
+  assert.equal(files['manifest.webmanifest'], sha(manifest));
+  assert.equal(config.version, require('../package.json').version);
+  assert.match(html, /manifest-src 'self';/);
+  assert.match(html, /img-src data: 'self';/);
+  assert.ok(html.includes(buildId) && sw.includes(buildId));
+  const app = JSON.parse(manifest);
+  const url = new URL('./', config.appHost);
+  assert.equal(app.id, url.pathname);
+  assert.equal(new URL(app.start_url, url).href, url.href);
+  assert.equal(new URL(app.scope, url).href, url.href);
+  assert.equal(app.display, 'standalone');
+  assert.equal(app.name, '网络实验室');
+  assert.deepEqual(app.shortcuts.map((s) => s.url), ['./#notes', './#practice', './#cloud']);
+  assert.deepEqual(app.icons.map((s) => [s.sizes, s.purpose]),
+    [['192x192', 'any'], ['512x512', 'any'], ['512x512', 'maskable']]);
+  assert.equal(Object.keys(files).length, 6);
+  for (const icon of [...app.icons, { src: 'icons/apple-touch-icon.png', sizes: '180x180' }]) {
+    const data = fs.readFileSync(path.resolve(__dirname, '..', icon.src));
+    assert.equal(data.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.equal([data.readUInt32BE(16), data.readUInt32BE(20)].join('x'), icon.sizes);
+    assert.equal(files[icon.src], sha(data));
+    assert.ok(sw.includes(sha(data)));
+  }
   assert.ok(html.includes('Object.freeze(' + JSON.stringify(config) + ')'));
   assert.equal(html.match(/connect-src ([^;]+);/)[1], config.syncEndpoint);
   assert.match(html, /default-src 'none'/);

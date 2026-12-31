@@ -2883,6 +2883,66 @@ h2 {
 .syncConflict > b { display: block; margin-top: 13px; }
 .syncConflict .noteView { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* Install, offline readiness and updates share the existing sidebar and dialog. */
+#appEntry i {
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.appNotice, .appIdentity, .appRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.appNotice {
+  padding: 6px 12px;
+  margin-bottom: 14px;
+  background: var(--pale);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 13px;
+}
+.appNotice span, .appRow h3 { margin-right: auto; }
+.appNotice .plain { min-height: 36px; color: var(--blue); font-size: 13px; }
+.appNotice .plain:last-child { width: 32px; }
+.appIdentity { margin-bottom: 20px; }
+.appIdentity img { flex: none; }
+.appIdentity span { color: var(--muted); font-size: 13px; }
+.appIdentity strong {
+  margin-left: auto;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--pale);
+  color: var(--blue);
+  font-size: 13px;
+}
+.appIdentity strong.available { background: #e0f8f1; color: #087462; }
+.dark .appIdentity strong.available { background: #103b38; color: #71e6cb; }
+#appView section + section { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 17px; }
+#appView h3 { font-size: 15px; }
+#appView .appIdentity h3 { font-size: 18px; }
+#dialogBody #appView p, #appView ol {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.75;
+  margin: 8px 0 0;
+}
+#appView ol { padding-left: 20px; }
+#appView li + li { margin-top: 4px; }
+#appView li::marker { color: var(--blue); font-weight: 650; }
+#appView .outline { font-size: 13px; padding-inline: 13px; min-height: 39px; }
+#appView .primary { margin-top: 12px; min-height: 42px; }
+#appView #installMessage:empty { display: none; }
+#dialogBody #appUpdate, #dialogBody #installMessage { font-size: 13px; color: var(--blue); }
+@media (display-mode: standalone) {
+  body { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  #sidebar .sidefoot { padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+
 /* Optional cross-device sync */
 .links #cloudTop {
   position: relative;
@@ -3458,6 +3518,14 @@ h2 {
 }
 
 @media (max-width: 520px) {
+  .appNotice span { width: 100%; padding-top: 4px; }
+  .appNotice .plain:last-child { margin-left: auto; }
+  .appIdentity { gap: 9px; margin-bottom: 16px; }
+  .appIdentity img { width: 44px; height: 44px; }
+  .appIdentity strong { padding: 5px 7px; font-size: 12px; }
+  #appView .appIdentity h3 { font-size: 16px; }
+  #appView .primary { width: 100%; }
+  #appView .syncActions button { flex: 1; }
   main {
     padding: 16px 12px 25px;
   }

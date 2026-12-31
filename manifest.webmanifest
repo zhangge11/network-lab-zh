@@ -1,0 +1,51 @@
+{
+  "name": "网络实验室",
+  "short_name": "网络实验室",
+  "lang": "zh-CN",
+  "description": "动手观察数据包、练习 Linux 与网络排障。支持离线学习和跨设备同步。",
+  "id": "/network-lab-zh/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#2666ee",
+  "background_color": "#f5f7fb",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "笔记与报告",
+      "url": "./#notes"
+    },
+    {
+      "name": "错题与自测",
+      "url": "./#practice"
+    },
+    {
+      "name": "云同步",
+      "url": "./#cloud"
+    }
+  ]
+}

@@ -1,12 +1,26 @@
 # 网络实验室 · Network Lab 中文版
 
-**[在线体验](https://zhangge11.github.io/network-lab-zh/)** · **[手机与电脑配对](https://zhangge11.github.io/network-lab-zh/#cloud)** · **[下载单文件离线版](https://github.com/zhangge11/network-lab-zh/releases/latest/download/network-lab-zh.html)** · [使用说明](docs/guide.md) · [版本记录](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md)
+**[在线体验](https://zhangge11.github.io/network-lab-zh/)** · **[安装到桌面](https://zhangge11.github.io/network-lab-zh/#install)** · **[手机与电脑配对](https://zhangge11.github.io/network-lab-zh/#cloud)** · **[下载单文件离线版](https://github.com/zhangge11/network-lab-zh/releases/latest/download/network-lab-zh.html)** · [使用说明](docs/guide.md) · [版本记录](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md)
 
 输入域名，点击单步，看看电脑把第一个包交给了谁。再把 DNS 换成本机缓存，比较两次访问少了哪几步。
 
 一个给网络初学者的中文交互实验室。12 个实验、36 道随堂题、12 项动手挑战和 12 个排障案例都能在一个 HTML 文件里运行。无需购买 VPS、注册账号或安装服务。
 
 ![从域名到网页，电脑、递归 DNS、权威 DNS、互联网与网站之间的路径](docs/overview.png)
+
+## 安装到手机或电脑
+
+用常用浏览器打开[安装页](https://zhangge11.github.io/network-lab-zh/#install)。也可以在侧栏选“安装到桌面”，手机先点左上角菜单。安装后从新图标联网打开一次，在“应用与更新”里看到 **断网可用** 就可以离线学习。
+
+| 设备 | 安装方式 |
+| --- | --- |
+| Windows、macOS 或 Linux | 使用 Chrome 或 Edge，点击“安装网络实验室”或地址栏的安装图标。Mac 的 Safari 也可选择“文件 → 添加到程序坞”。 |
+| Android | 在 Chrome 菜单选择“添加到主屏幕”或“安装应用”，按提示确认。 |
+| iPhone、iPad | 在 Safari 中点“共享 → 添加到主屏幕”，如有“作为网页 App 打开”请开启，然后点“添加”。 |
+
+**保留进度**　安装前请先在原浏览器备份记录，或保存云同步配对码。同一浏览器配置通常沿用原记录。[Apple 的主屏幕应用可能使用独立存储](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/)，可在新图标里连接原云空间或导入备份。
+
+**自动更新**　打开应用或恢复联网时检查新版，在前台使用时也会定期检查。页面、安装清单和图标全部校验通过才切换缓存。当前实验和笔记编辑不会被强制刷新，下次打开自动使用新版，也可点“立即启用”。详见[安装和离线使用说明](docs/guide.md#安装到桌面和自动更新)。
 
 ## 用五分钟试一次
 
@@ -28,7 +42,7 @@
 
 ## 在线和离线怎样接着学？
 
-**推荐使用同一个书签。** 首次联网打开[在线实验室](https://zhangge11.github.io/network-lab-zh/)，等“断网可用”后收藏。以后使用同一台设备、同一浏览器的同一个用户配置，断网也能从这个网址进入。两种状态共用一份进度，恢复联网后无需导入。
+**也可以使用书签。** 首次联网打开[在线实验室](https://zhangge11.github.io/network-lab-zh/)，等“断网可用”后收藏。以后使用同一台设备、同一浏览器的同一个用户配置，断网也能从这个网址进入。两种状态共用一份进度，恢复联网后无需导入。
 
 **如果还常双击下载的 HTML**，请使用 2.1 或更新版本。在支持读写本地文件的桌面版 Chrome 或 Edge 中完成一次配对。
 
@@ -73,7 +87,7 @@
 
 ## 运行边界
 
-实验数据由本地教学模型生成。网页版会请求本站的静态网页与离线缓存脚本。单文件版可完全断网运行。实验不会连接输入的域名、读取主机网络配置、创建隧道、执行系统命令或进行真实测速。终端、证书和报文都是示例。模拟数据不能用于推断真实线路的性能或安全状态。
+实验数据由本地教学模型生成。网页版与桌面应用只缓存本站的课程网页、安装清单和图标，另会联网检查缓存脚本更新。单文件版可完全断网运行。实验不会连接输入的域名、读取主机网络配置、创建隧道、执行系统命令或进行真实测速。终端、证书和报文都是示例。模拟数据不能用于推断真实线路的性能或安全状态。
 
 启用[云同步服务](https://netlab-zh-sync.immensetrout16.chatgpt.site)时，学习内容在浏览器端加密。线上数据库保存密文、访问凭据的摘要、版本和时间。主题、动画偏好、播放速度和终端输入留在本机。笔记可能包含个人信息，浏览器中的本机记录、备份和本地同步文件均为明文，请妥善保管。云同步只保留最新版本。此版本的同步服务在容量满时可能回收超过 180 天未同步的空间，本机记录仍保留。建议定期另存 JSON 备份。
 
@@ -88,7 +102,7 @@ npm run build
 npm test
 ```
 
-构建脚本将 `src/` 中的模板、样式、SVG 与 JavaScript 打包为单文件，并生成仅用于网页版的 `sw.js`。测试会核对两份生成文件与源码的一致性，并覆盖协议分支、参数边界、IPv6 规范化、分片重组及同步冲突。浏览器测试方法见[贡献指南](CONTRIBUTING.md)。
+构建脚本将 `src/` 中的模板、样式、SVG 与 JavaScript 打包为单文件，同时生成网页版使用的 `manifest.webmanifest` 和 `sw.js`。部署时一并保留 `icons/`。测试会核对生成文件与源码的一致性，并覆盖协议分支、参数边界、IPv6 规范化、分片重组及同步冲突。浏览器测试方法见[贡献指南](CONTRIBUTING.md)。
 
 默认构建精简空白和注释，保留项目与二维码库的 MIT 许可。调试时可用 `npm run build:dev`（等同于 `node scripts/build.cjs --dev`），用 `node scripts/build.cjs --dev --check` 核对调试产物。发布前重新执行默认构建和测试。
 

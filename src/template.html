@@ -2,7 +2,13 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src __NETLAB_SYNC_ENDPOINT__; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src __NETLAB_SYNC_ENDPOINT__; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2666ee" id="themeColor">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="网络实验室">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>网络实验室 · 交互式计算机网络入门</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%232662ed'/%3E%3Cpath d='M20 8 8 29h24z' fill='none' stroke='white' stroke-width='3'/%3E%3Cg fill='white'%3E%3Ccircle cx='20' cy='9' r='5'/%3E%3Ccircle cx='8' cy='29' r='5'/%3E%3Ccircle cx='32' cy='29' r='5'/%3E%3C/g%3E%3C/svg%3E">
 <style>/*style*/</style>
@@ -20,6 +26,7 @@
     <button data-icon="target" data-do="clinic">排障训练</button>
     <button data-icon="undo" data-do="practice">错题与自测<span id="wrongTotal"></span></button>
     <button data-icon="note" data-do="notebook">笔记与报告</button>
+    <button id="appEntry" data-icon="install" data-do="install" hidden><span>安装到桌面</span><i hidden></i></button>
     <button id="cloudSide" data-icon="cloud" data-do="cloud">云同步</button>
   </div>
   <div class="sidefoot"><button data-do="progress" id="progress"></button><div class="sidehelp"><button class="plain" data-do="guide" data-icon="help">使用指南</button><button class="plain" data-do="terms" data-icon="book">术语表</button></div></div>
@@ -30,6 +37,8 @@
   <div class="links"><button class="plain offline" data-do="sync" title="实验在本地模拟，点击查看离线使用和同步设置" aria-label="离线使用与自动同步"><i></i>离线模拟</button><span class="divider"></span><button class="plain" data-do="terms" data-icon="book">术语表</button><button class="plain" data-do="guide" data-icon="help">使用指南</button><button id="cloudTop" class="plain" data-do="cloud" data-icon="cloud" title="手机与电脑云同步" aria-label="云同步"><span>云同步</span></button><button class="plain themeButton" data-do="theme" aria-label="切换明暗"></button></div>
  </header>
  <p id="subtitle"></p>
+ <section id="appNotice" class="appNotice" hidden aria-label="应用更新"><span role="status">新版已下载，下次打开自动生效</span><button class="plain" data-do="useUpdate">立即启用</button><button class="plain" data-do="skipUpdate" aria-label="稍后启用" data-icon="x"></button></section>
+ <section id="appRestore" class="appNotice" hidden aria-label="接续已有进度"><span>已有学习记录？</span><button class="plain" data-do="cloud">连接云同步</button><button class="plain" data-do="progress">导入备份</button><button class="plain" data-do="skipRestore" aria-label="关闭恢复提示" data-icon="x"></button></section>
  <section id="reproBar" aria-label="排障案例复现" hidden></section>
  <section id="mission" hidden></section>
  <section class="bench panel" aria-label="网络模拟器">

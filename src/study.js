@@ -305,6 +305,7 @@ function filterTrace(q) {
 }
 function appearance() {
   document.documentElement.classList.toggle('dark', saved.dark);
+  $('themeColor').content = saved.dark ? '#0c1424' : '#2666ee';
   document.documentElement.classList.toggle('reduce', reducedMotion());
   if (reducedMotion()) packetAt(1);
   document.querySelectorAll('[data-do="theme"]').forEach((b) => {
