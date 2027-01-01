@@ -33,6 +33,14 @@ async function test(edge) {
     assert.equal(JSON.parse(manifest.data).display, 'standalone');
     assert.equal(await p.locator('link[rel="apple-touch-icon"]').getAttribute('href'), 'icons/apple-touch-icon.png');
     assert.ok(await p.evaluate(() => $('appView').querySelector('img').naturalWidth > 0));
+    const windowsEdge = await p.evaluate(() =>
+      navigator.userAgent.includes('Windows NT') && navigator.userAgent.includes('Edg/'));
+    assert.equal(await p.locator('#edgeShortcut').count(), windowsEdge ? 1 : 0);
+    if (windowsEdge) {
+      await p.click('#edgeShortcut summary');
+      assert.equal(await p.innerText('#edgeShortcut code'), 'edge://apps');
+      assert.match(await p.innerText('#edgeShortcut'), /创建桌面快捷方式/);
+    }
     // Chromium omits the genuine installation dialog in an incognito test context.
     await p.evaluate(() => {
       const event = new Event('beforeinstallprompt', { cancelable: true });
@@ -44,8 +52,13 @@ async function test(edge) {
     assert.match(await p.innerText('#installMessage'), /取消/);
     assert.equal(await p.evaluate(() => window.prompts), 1);
     assert.ok(await p.isHidden('#installNow'));
+    if (windowsEdge) {
+      assert.ok(await p.isVisible('#edgeShortcut code'), 'status changes must not close expanded help');
+      await p.click('#edgeShortcut summary');
+    }
     await p.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
     assert.ok(await p.isHidden('#appInstall'));
+    if (windowsEdge) assert.ok(await p.isVisible('#edgeShortcut code'));
     assert.equal(await p.innerText('#appEntry'), '应用与更新');
     await p.click('#appCheck');
     await p.waitForFunction(() => document.getElementById('appUpdate').textContent.includes('最新版本'));

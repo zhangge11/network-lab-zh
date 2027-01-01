@@ -1,6 +1,6 @@
 {
   "name": "network-lab-zh",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "零基础中文计算机网络交互实验室，支持桌面安装、离线学习与加密同步",
   "private": true,
   "license": "MIT",

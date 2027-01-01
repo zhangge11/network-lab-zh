@@ -1,8 +1,8 @@
 // This worker only serves the public app files in this exact registration scope.
 'use strict';
-const buildId = 'ca91ff3da84af5093cf7a0f8484b412101399482156cb501f98710635199b788';
+const buildId = '867f4b77d248d60bd9b0e40a03b2f03ca123beaedadae40e28018c8f4daee60c';
 const files = {
-  "index.html": "bddf244f785c9d7c124606c0cc226c5e96fede7a52ebf6072b24dff12d87c2a6",
+  "index.html": "fb59c5542a25e1ea71e251abb092ecacaa7f08d9783a2d22e0f8a5e568e1f5cb",
   "manifest.webmanifest": "7bbbbccdcbb9e859f33fa3bc31d942b90dba26e0d50268633aa9bb85b3c558a5",
   "icons/app-192.png": "17fa3ec75912fb890f9c42528515c93ce4aa8711aee12fbf9b2cc31d8766ba34",
   "icons/app-512.png": "41ea6f6082f1ad939707614cd68b130f3782fe9dc6b58899b523949f342c652a",

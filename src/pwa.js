@@ -9,6 +9,7 @@ const labApp = (() => {
   const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /Android/.test(navigator.userAgent);
+  const windowsEdge = /Windows NT/.test(navigator.userAgent) && /Edg\//.test(navigator.userAgent);
   const mac = !appleMobile && /Macintosh/.test(navigator.userAgent) &&
     !/Chrome|Chromium|Edg|Firefox/.test(navigator.userAgent);
   const interval = 30 * 60 * 1000;
@@ -74,8 +75,12 @@ const labApp = (() => {
         <button class="primary" data-do="installNow" id="installNow" hidden>${ico('install', 18)}安装网络实验室</button>
         <p id="installMessage" role="status"></p>
         <ol id="installSteps">${instructions().map((step) => '<li>' + step + '</li>').join('')}</ol>
-        <p>安装后，从新图标联网打开一次，等到显示“断网可用”。</p>
+        <p>${windowsEdge ? '安装后勾选“创建桌面快捷方式”。' : '安装后，'}从新图标联网打开一次，等到显示“断网可用”。</p>
       </section>
+      ${windowsEdge ? `<details id="edgeShortcut"${isApp() ? ' open' : ''}>
+        <summary>Edge 已安装，桌面没有图标？</summary>
+        <p>在 Edge 地址栏输入 <code>edge://apps</code> 并按回车，找到“网络实验室”，点“详细信息 → 创建桌面快捷方式”。请使用安装时的浏览器配置。</p>
+      </details>` : ''}
       <section class="appVersion">
         <div class="appRow"><h3>联网自动更新</h3><button id="appCheck" class="outline" data-do="checkApp">检查更新</button></div>
         <p id="appUpdate" role="status"></p>
@@ -226,8 +231,9 @@ const labApp = (() => {
     window.addEventListener('appinstalled', () => {
       installed = true;
       promptEvent = null;
+      if ($('edgeShortcut')) $('edgeShortcut').open = true;
       render();
-      toast('已安装网络实验室，可从桌面打开');
+      toast(windowsEdge ? '已安装网络实验室，可在 Edge 的应用列表中打开' : '已安装网络实验室，可从桌面打开');
     });
     appMode.addEventListener?.('change', render);
     for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'icons/apple-touch-icon.png']]) {
